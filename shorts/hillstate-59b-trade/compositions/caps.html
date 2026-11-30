@@ -1,0 +1,73 @@
+<template>
+  <style>
+    
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2') format('woff2'); font-weight: 800; }
+
+    #caps { position: absolute; inset: 0; font-family: 'Pretendard', sans-serif; color: var(--ink); 
+  --bg: #0c1519; --panel: #13232a; --line: #27424c;
+  --ink: #f3f1ea; --muted: #93a7ad; --hill: #3fd0b0; --hill-soft: rgba(63,208,176,.16);
+  --gold: #f2c14e; --pru: #8fa8ff; --up: #ff7a6b;
+ }
+    
+#caps .cg { position: absolute; left: 0; right: 0; top: 1390px; text-align: center; opacity: 0; }
+#caps .cg span { display: inline-block; padding: 12px 28px; border-radius: 18px; background: rgba(4,10,12,.72); font-weight: 700; color: #fff; letter-spacing: -.01em; }
+#caps .cg b { color: #FFD43B; font-weight: 800; }
+
+  </style>
+  <div id="caps" data-composition-id="caps" data-width="1080" data-height="1920">
+    <div class="cg" id="cap-0"><span style="font-size:62px">힐스테이트운정 <b>59B</b>,</span></div>
+    <div class="cg" id="cap-1"><span style="font-size:58px">6개월 실거래 <b>101건</b>을 정리했어요.</span></div>
+    <div class="cg" id="cap-2"><span style="font-size:62px">매매는 23건, 중간값 <b>4억 9,500</b>.</span></div>
+    <div class="cg" id="cap-3"><span style="font-size:54px">6개월 내내 <b>5억 안팎</b>에서 거래됐어요.</span></div>
+    <div class="cg" id="cap-4"><span style="font-size:48px">가장 낮게 <b>4억 6,800</b>, 높게 <b>5억 500</b>이에요.</span></div>
+    <div class="cg" id="cap-5"><span style="font-size:62px">전세는 <b>50건</b>으로 가장 많았어요.</span></div>
+    <div class="cg" id="cap-6"><span style="font-size:62px">새로 들어오면 <b>3억 4천</b>,</span></div>
+    <div class="cg" id="cap-7"><span style="font-size:58px">갱신은 <b>2억 9,500</b>이 중간값이에요.</span></div>
+    <div class="cg" id="cap-8"><span style="font-size:62px">월세는 28건,</span></div>
+    <div class="cg" id="cap-9"><span style="font-size:56px">보증금 3천에 월 <b>150만 원</b> 선이에요.</span></div>
+    <div class="cg" id="cap-10"><span style="font-size:46px">10월엔 월세가 <b>9건</b>, 6개월 중 가장 많았어요.</span></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const q = (s) => document.querySelector("#caps " + s);
+      tl.fromTo(q('#cap-0'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 0.25);
+      tl.to(q('#cap-0'), { opacity: 0, duration: 0.08 }, 1.99);
+      tl.set(q('#cap-0'), { opacity: 0, visibility: 'hidden' }, 2.07);
+      tl.fromTo(q('#cap-1'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 2.07);
+      tl.to(q('#cap-1'), { opacity: 0, duration: 0.08 }, 4.45);
+      tl.set(q('#cap-1'), { opacity: 0, visibility: 'hidden' }, 4.53);
+      tl.fromTo(q('#cap-2'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 4.81);
+      tl.to(q('#cap-2'), { opacity: 0, duration: 0.08 }, 7.96);
+      tl.set(q('#cap-2'), { opacity: 0, visibility: 'hidden' }, 8.04);
+      tl.fromTo(q('#cap-3'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 8.07);
+      tl.to(q('#cap-3'), { opacity: 0, duration: 0.08 }, 10.57);
+      tl.set(q('#cap-3'), { opacity: 0, visibility: 'hidden' }, 10.65);
+      tl.fromTo(q('#cap-4'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 10.68);
+      tl.to(q('#cap-4'), { opacity: 0, duration: 0.08 }, 14.13);
+      tl.set(q('#cap-4'), { opacity: 0, visibility: 'hidden' }, 14.21);
+      tl.fromTo(q('#cap-5'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 14.48);
+      tl.to(q('#cap-5'), { opacity: 0, duration: 0.08 }, 16.85);
+      tl.set(q('#cap-5'), { opacity: 0, visibility: 'hidden' }, 16.93);
+      tl.fromTo(q('#cap-6'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 16.96);
+      tl.to(q('#cap-6'), { opacity: 0, duration: 0.08 }, 18.73);
+      tl.set(q('#cap-6'), { opacity: 0, visibility: 'hidden' }, 18.81);
+      tl.fromTo(q('#cap-7'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 18.81);
+      tl.to(q('#cap-7'), { opacity: 0, duration: 0.08 }, 21.32);
+      tl.set(q('#cap-7'), { opacity: 0, visibility: 'hidden' }, 21.4);
+      tl.fromTo(q('#cap-8'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 21.68);
+      tl.to(q('#cap-8'), { opacity: 0, duration: 0.08 }, 22.96);
+      tl.set(q('#cap-8'), { opacity: 0, visibility: 'hidden' }, 23.04);
+      tl.fromTo(q('#cap-9'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 23.04);
+      tl.to(q('#cap-9'), { opacity: 0, duration: 0.08 }, 25.49);
+      tl.set(q('#cap-9'), { opacity: 0, visibility: 'hidden' }, 25.57);
+      tl.fromTo(q('#cap-10'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.14, ease: 'power2.out' }, 25.6);
+      tl.to(q('#cap-10'), { opacity: 0, duration: 0.08 }, 29.27);
+      tl.set(q('#cap-10'), { opacity: 0, visibility: 'hidden' }, 29.35);
+      window.__timelines["caps"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,72 @@
+<template>
+  <style>
+    
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2') format('woff2'); font-weight: 800; }
+
+    #s2 { position: absolute; inset: 0; font-family: 'Pretendard', sans-serif; color: var(--ink); 
+  --bg: #0c1519; --panel: #13232a; --line: #27424c;
+  --ink: #f3f1ea; --muted: #93a7ad; --hill: #3fd0b0; --hill-soft: rgba(63,208,176,.16);
+  --gold: #f2c14e; --pru: #8fa8ff; --up: #ff7a6b;
+ }
+    
+.kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
+.title  { position: absolute; left: 90px; right: 280px; top: 290px; font-size: 88px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.title b { color: var(--gold); }
+.badge { display: inline-block; padding: 4px 22px; border-radius: 24px; font-size: 44px; font-weight: 800; color: #0c1519; vertical-align: 14px; }
+.fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
+.info { position: absolute; left: 70px; right: 70px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+.info span { font-size: 38px; font-weight: 800; }
+.info b { font-size: 54px; font-weight: 800; color: var(--hill); }
+.info b small { font-size: 30px; color: var(--muted); margin-left: 10px; }
+
+#s2 svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+#s2 .band { fill: rgba(242,193,78,.12); }
+#s2 .bl { stroke: rgba(242,193,78,.55); stroke-width: 3; stroke-dasharray: 10 10; }
+#s2 .bt { fill: var(--gold); font: 700 28px Pretendard; }
+#s2 polyline { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
+#s2 circle { fill: var(--bg); stroke: var(--gold); stroke-width: 7; }
+#s2 text { text-anchor: middle; font-family: Pretendard; }
+#s2 .v { fill: var(--ink); font-size: 34px; font-weight: 800; }
+#s2 .m { fill: var(--muted); font-size: 30px; font-weight: 700; }
+#s2 .c { fill: var(--muted); font-size: 26px; font-weight: 600; }
+#s2 .unit { position: absolute; left: 90px; top: 500px; font-size: 26px; color: var(--muted); font-weight: 600; }
+
+  </style>
+  <div id="s2" data-composition-id="s2" data-width="1080" data-height="1920">
+
+    <div class="kicker" id="s2-k">매매 · 월별 중간값</div>
+    <div class="title" id="s2-t"><span class="badge" style="background:var(--gold)">매매</span> <b>4억 9,500</b></div>
+    <div class="unit">억 원 · 6개월 23건 중간값 4억 9,500만 원</div>
+    <svg viewBox="0 0 1080 1920">
+      <g id="s2-band"><rect class="band" x="90" y="670" width="900" height="271"/>
+      <line class="bl" x1="90" x2="990" y1="670" y2="670"/><line class="bl" x1="90" x2="990" y1="941" y2="941"/>
+      <text class="bt" x="540" y="1190" style="font-size:38px">최저 4억 6,800  ·  최고 5억 500</text></g>
+      <polyline id="s2-line" points="140,707 300,787 460,743 620,688 780,780 940,707" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>
+      <g class="dot" id="s2-p0"><circle cx="140" cy="707" r="14"/><text x="140" y="675" class="v">5.00</text><text x="140" y="1070" class="m">6월</text><text x="140" y="1110" class="c">4건</text></g><g class="dot" id="s2-p1"><circle cx="300" cy="787" r="14"/><text x="300" y="755" class="v">4.89</text><text x="300" y="1070" class="m">7월</text><text x="300" y="1110" class="c">6건</text></g><g class="dot" id="s2-p2"><circle cx="460" cy="743" r="14"/><text x="460" y="711" class="v">4.95</text><text x="460" y="1070" class="m">8월</text><text x="460" y="1110" class="c">3건</text></g><g class="dot" id="s2-p3"><circle cx="620" cy="688" r="14"/><text x="620" y="656" class="v">5.03</text><text x="620" y="1070" class="m">9월</text><text x="620" y="1110" class="c">4건</text></g><g class="dot" id="s2-p4"><circle cx="780" cy="780" r="14"/><text x="780" y="748" class="v">4.90</text><text x="780" y="1070" class="m">10월</text><text x="780" y="1110" class="c">3건</text></g><g class="dot" id="s2-p5"><circle cx="940" cy="707" r="14"/><text x="940" y="675" class="v">5.00</text><text x="940" y="1070" class="m">11월</text><text x="940" y="1110" class="c">3건</text></g>
+    </svg>
+
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const q = (s) => document.querySelector("#s2 " + s);
+
+      tl.fromTo(q('#s2-k'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.0);
+      tl.fromTo(q('#s2-t'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.1);
+      tl.fromTo(q('#s2-line'), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, 0.5);
+      tl.fromTo(q('#s2-p0'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.50);
+      tl.fromTo(q('#s2-p1'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.80);
+      tl.fromTo(q('#s2-p2'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 1.10);
+      tl.fromTo(q('#s2-p3'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 1.40);
+      tl.fromTo(q('#s2-p4'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 1.70);
+      tl.fromTo(q('#s2-p5'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 2.00);
+
+      tl.fromTo(q('#s2-band'), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 6.07);
+
+      window.__timelines["s2"] = tl;
+    })();
+  </script>
+</template>

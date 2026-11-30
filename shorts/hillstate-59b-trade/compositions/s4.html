@@ -1,0 +1,65 @@
+<template>
+  <style>
+    
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2') format('woff2'); font-weight: 800; }
+
+    #s4 { position: absolute; inset: 0; font-family: 'Pretendard', sans-serif; color: var(--ink); 
+  --bg: #0c1519; --panel: #13232a; --line: #27424c;
+  --ink: #f3f1ea; --muted: #93a7ad; --hill: #3fd0b0; --hill-soft: rgba(63,208,176,.16);
+  --gold: #f2c14e; --pru: #8fa8ff; --up: #ff7a6b;
+ }
+    
+.kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
+.title  { position: absolute; left: 90px; right: 280px; top: 290px; font-size: 88px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.title b { color: var(--gold); }
+.badge { display: inline-block; padding: 4px 22px; border-radius: 24px; font-size: 44px; font-weight: 800; color: #0c1519; vertical-align: 14px; }
+.fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
+.info { position: absolute; left: 70px; right: 70px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+.info span { font-size: 38px; font-weight: 800; }
+.info b { font-size: 54px; font-weight: 800; color: var(--hill); }
+.info b small { font-size: 30px; color: var(--muted); margin-left: 10px; }
+
+#s4 .big { position: absolute; left: 70px; right: 70px; top: 470px; height: 250px; border-radius: 30px; background: rgba(143,168,255,.12); border: 2px solid var(--pru); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#s4 .big small { font-size: 32px; color: var(--muted); font-weight: 700; }
+#s4 .big b { font-size: 110px; font-weight: 800; color: var(--pru); letter-spacing: -.02em; }
+#s4 .big b small { font-size: 44px; color: var(--ink); }
+#s4 .wch { position: absolute; left: 110px; right: 110px; top: 790px; height: 360px; display: flex; align-items: flex-end; gap: 26px; }
+#s4 .wc { flex: 1; display: flex; flex-direction: column; align-items: center; }
+#s4 .wc .b { width: 100%; border-radius: 12px; background: rgba(143,168,255,.45); transform-origin: bottom center; }
+#s4 .wc.hi .b { background: var(--pru); }
+#s4 .wc .n { font-size: 32px; font-weight: 800; margin-bottom: 6px; }
+#s4 .wc.hi .n { color: var(--pru); }
+#s4 .wc .m { margin-top: 10px; font-size: 28px; font-weight: 700; color: var(--muted); }
+
+  </style>
+  <div id="s4" data-composition-id="s4" data-width="1080" data-height="1920">
+
+    <div class="kicker" id="s4-k">월세 · 보증금 3천 기준</div>
+    <div class="title" id="s4-t"><span class="badge" style="background:var(--pru)">월세</span> <b>28건</b></div>
+    <div class="big" id="s4-big"><small>보증금 / 월세 (만 원)</small><b>3,000 <small>/</small> 150</b></div>
+    <div class="wch"><div class="wc" id="s4-w0"><div class="n">4</div><div class="b" style="height:102px"></div><div class="m">6월</div></div><div class="wc" id="s4-w1"><div class="n">1</div><div class="b" style="height:26px"></div><div class="m">7월</div></div><div class="wc" id="s4-w2"><div class="n">5</div><div class="b" style="height:128px"></div><div class="m">8월</div></div><div class="wc" id="s4-w3"><div class="n">5</div><div class="b" style="height:128px"></div><div class="m">9월</div></div><div class="wc hi" id="s4-w4"><div class="n">9</div><div class="b" style="height:230px"></div><div class="m">10월</div></div><div class="wc" id="s4-w5"><div class="n">4</div><div class="b" style="height:102px"></div><div class="m">11월</div></div></div>
+    <div class="fine" style="top:1180px">월세 금액: 보증금 3,000만 원 신규 계약 7건 (145~155만 원) 중간값</div>
+
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const q = (s) => document.querySelector("#s4 " + s);
+
+      tl.fromTo(q('#s4-k'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.0);
+      tl.fromTo(q('#s4-t'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.1);
+      tl.fromTo(q('#s4-big'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)' }, 1.56);
+      tl.fromTo(q('#s4-w0 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 3.82);
+      tl.fromTo(q('#s4-w1 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 3.90);
+      tl.fromTo(q('#s4-w2 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 3.98);
+      tl.fromTo(q('#s4-w3 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 4.06);
+      tl.fromTo(q('#s4-w4 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 4.14);
+      tl.fromTo(q('#s4-w5 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 4.22);
+
+      window.__timelines["s4"] = tl;
+    })();
+  </script>
+</template>

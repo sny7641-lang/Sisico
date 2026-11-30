@@ -1,0 +1,60 @@
+<template>
+  <style>
+    
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2') format('woff2'); font-weight: 800; }
+
+    #s3 { position: absolute; inset: 0; font-family: 'Pretendard', sans-serif; color: var(--ink); 
+  --bg: #0c1519; --panel: #13232a; --line: #27424c;
+  --ink: #f3f1ea; --muted: #93a7ad; --hill: #3fd0b0; --hill-soft: rgba(63,208,176,.16);
+  --gold: #f2c14e; --pru: #8fa8ff; --up: #ff7a6b;
+ }
+    
+.kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
+.title  { position: absolute; left: 90px; right: 280px; top: 290px; font-size: 88px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.title b { color: var(--gold); }
+.badge { display: inline-block; padding: 4px 22px; border-radius: 24px; font-size: 44px; font-weight: 800; color: #0c1519; vertical-align: 14px; }
+.fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
+.info { position: absolute; left: 70px; right: 70px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+.info span { font-size: 38px; font-weight: 800; }
+.info b { font-size: 54px; font-weight: 800; color: var(--hill); }
+.info b small { font-size: 30px; color: var(--muted); margin-left: 10px; }
+
+#s3 .cmp { position: absolute; left: 70px; right: 70px; top: 480px; height: 360px; display: flex; gap: 22px; }
+#s3 .bx { flex: 1; border-radius: 30px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#s3 .bx.new { border-color: var(--hill); background: var(--hill-soft); }
+#s3 .bx small { font-size: 36px; font-weight: 800; color: var(--muted); }
+#s3 .bx.new small { color: var(--hill); }
+#s3 .bx b { font-size: 84px; font-weight: 800; letter-spacing: -.03em; margin: 10px 0 6px; }
+#s3 .bx em { font-style: normal; font-size: 30px; color: var(--muted); font-weight: 600; }
+#s3 .gap { position: absolute; left: 0; right: 0; top: 880px; text-align: center; }
+#s3 .gap span { display: inline-block; padding: 12px 36px; border-radius: 40px; background: var(--line); font-size: 44px; font-weight: 800; }
+
+  </style>
+  <div id="s3" data-composition-id="s3" data-width="1080" data-height="1920">
+
+    <div class="kicker" id="s3-k">전세 · 중간값</div>
+    <div class="title" id="s3-t"><span class="badge" style="background:var(--hill)">전세</span> <b>50건</b></div>
+    <div class="cmp"><div class="bx new" id="s3-a"><small>신규 계약</small><b>3억 4,000</b><em>22건 · 2억 8,000~3억 6,000</em></div>
+    <div class="bx" id="s3-b"><small>갱신 계약</small><b>2억 9,500</b><em>28건</em></div></div>
+    <div class="gap" id="s3-g"><span>차이 4,500만 원</span></div>
+    <div class="fine" style="top:1010px">갱신 계약은 기존 세입자 재계약 (인상 상한 5% 적용 가능)</div>
+
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const q = (s) => document.querySelector("#s3 " + s);
+
+      tl.fromTo(q('#s3-k'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.0);
+      tl.fromTo(q('#s3-t'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.1);
+      tl.fromTo(q('#s3-a'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, 2.67);
+      tl.fromTo(q('#s3-b'), { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, 4.52);
+      tl.fromTo(q('#s3-g'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)' }, 5.52);
+
+      window.__timelines["s3"] = tl;
+    })();
+  </script>
+</template>
