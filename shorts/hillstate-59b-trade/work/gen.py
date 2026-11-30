@@ -129,7 +129,7 @@ s1 = scene("s1", COMMON + f"""
     <div class="grp b" id="s1-gb">9~11월 {B['total']}건</div>
     <div class="chart">{''.join(bars)}</div>
     <div class="legend"><span><i style="background:var(--gold)"></i>매매</span><span><i style="background:var(--hill)"></i>전세</span><span><i style="background:var(--pru)"></i>월세</span></div>
-    <div class="fine" style="top:1270px">59B · 전용 59.98㎡ · 2026.6.1~11.27 계약</div>
+    <div class="fine" style="top:1270px">59B · 전용 59.98㎡ · 2026.6.1~11.27 계약 · *11월은 신고 진행 중</div>
 """, f"""
       tl.fromTo(q('#s1-k'), {UP}, 0.05);
       tl.fromTo(q('#s1-t'), {POP}, 0.15);
