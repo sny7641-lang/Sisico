@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""힐스테이트운정 59B 6개월 실거래 쇼츠 (HyperFrames).
+"""힐스테이트운정 59B 실거래: 앞 3개월(6~8월) vs 뒤 3개월(9~11월) 비교 쇼츠 (HyperFrames).
 
 Run from the project root, in order:
   python3 work/tts.py   # narration phrases -> work/ph/*.wav, work/durs.json
   python3 work/mix.py   # timeline.json + assets/audio/mix.wav
   python3 work/gen.py   # index.html + compositions/*.html
-Numbers come from work/stats.py (data/trades_59_user_2026-11-30.tsv, 사장님 제공 목록).
+Numbers come from work/stats.py (data/trades_59_user_2026-11-30.tsv, 사장님 제공 실거래 목록).
 """
 import json
 import pathlib
@@ -14,7 +14,8 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "work"))
-from stats import S  # noqa: E402
+import stats  # noqa: E402
+S = {"monthly": stats.S["monthly"], "A": stats.A, "B": stats.B, "top": stats.TOP}
 
 COMP = ROOT / "compositions"
 COMP.mkdir(exist_ok=True)
@@ -38,14 +39,16 @@ START = {s: a for s, a, _ in SCENES}
 
 
 def at(scene, k):
+    """local time (in scene) of k-th phrase of scene"""
     ps = [p for p in PHR if p["scene"] == scene]
     return round(ps[k]["a"] - START[scene], 2)
 
 
-def won(v):
+A, B = S["A"], S["B"]
+
+
+def won(v):  # 50500 -> "5억 500"
     e, r = divmod(int(v), 10000)
-    if e == 0:
-        return f"{r:,}"
     return f"{e}억 {r:,}" if r else f"{e}억"
 
 
@@ -86,176 +89,167 @@ def scene(cid, css, body, js):
 
 COMMON = """
 .kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
-.title  { position: absolute; left: 90px; right: 280px; top: 290px; font-size: 88px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.title b { color: var(--gold); }
-.badge { display: inline-block; padding: 4px 22px; border-radius: 24px; font-size: 44px; font-weight: 800; color: #0c1519; vertical-align: 14px; }
+.title  { position: absolute; left: 90px; right: 90px; top: 290px; font-size: 90px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+.badge { display: inline-block; padding: 6px 22px; border-radius: 24px; font-size: 32px; font-weight: 800; color: #0c1519; }
 .fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
-.info { position: absolute; left: 70px; right: 70px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
-.info span { font-size: 38px; font-weight: 800; }
-.info b { font-size: 54px; font-weight: 800; color: var(--hill); }
-.info b small { font-size: 30px; color: var(--muted); margin-left: 10px; }
 """
 UP = "{ opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }"
 POP = "{ opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)' }"
-MON = ["6월", "7월", "8월", "9월", "10월", "11월"]
 
 # ---------------- S1: hook + 6-month stacked bars ----------------
+MON = ["6월", "7월", "8월", "9월", "10월", "11월"]
 mx = max(sum(m.values()) for m in S["monthly"])
-BAR_H = 430
+BAR_H = 470
 bars = []
 for i, (m, lab) in enumerate(zip(S["monthly"], MON)):
+    tot = sum(m.values())
     segs = "".join(
         f'<span class="sg {c}" style="height:{round(m[k] / mx * BAR_H)}px"></span>'
         for k, c in (("월세", "w"), ("전세", "j"), ("매매", "s")))
-    bars.append(f'<div class="col" id="s1-c{i}"><div class="n">{sum(m.values())}</div><div class="stk">{segs}</div><div class="m">{lab}</div></div>')
+    grp = "a" if i < 3 else "b"
+    bars.append(f'<div class="col {grp}" id="s1-c{i}"><div class="n">{tot}</div><div class="stk">{segs}</div><div class="m">{lab}{"*" if i == 5 else ""}</div></div>')
 s1 = scene("s1", COMMON + f"""
-#s1 .title {{ font-size: 110px; }}
-#s1 .sum {{ position: absolute; left: 90px; right: 90px; top: 430px; display: flex; gap: 18px; }}
-#s1 .sum div {{ flex: 1; height: 120px; border-radius: 24px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; color: var(--muted); }}
-#s1 .sum b {{ font-size: 54px; font-weight: 800; }}
-#s1 .chart {{ position: absolute; left: 90px; right: 90px; top: 600px; height: {BAR_H + 110}px; display: flex; align-items: flex-end; gap: 22px; }}
+#s1 .title {{ font-size: 96px; }}
+#s1 .title b {{ color: var(--gold); }}
+#s1 .chart {{ position: absolute; left: 90px; right: 90px; top: 560px; height: {BAR_H + 120}px; display: flex; align-items: flex-end; gap: 22px; }}
 #s1 .col {{ flex: 1; display: flex; flex-direction: column; align-items: center; }}
-#s1 .col .n {{ font-size: 34px; font-weight: 800; margin-bottom: 8px; }}
+#s1 .col .n {{ font-size: 36px; font-weight: 800; margin-bottom: 8px; }}
 #s1 .col .stk {{ width: 100%; display: flex; flex-direction: column-reverse; border-radius: 14px; overflow: hidden; transform-origin: bottom center; }}
-#s1 .s, #s1 .sg.s {{ background: var(--gold); }} #s1 .sg.j {{ background: var(--hill); }} #s1 .sg.w {{ background: var(--pru); }}
+#s1 .col.a {{ opacity: .55; }}
+#s1 .sg.s {{ background: var(--gold); }} #s1 .sg.j {{ background: var(--hill); }} #s1 .sg.w {{ background: var(--pru); }}
 #s1 .col .m {{ margin-top: 12px; font-size: 32px; font-weight: 700; color: var(--muted); }}
+#s1 .grp {{ position: absolute; top: 500px; width: 420px; text-align: center; font-size: 34px; font-weight: 800; }}
+#s1 .grp.a {{ left: 90px; color: var(--muted); }} #s1 .grp.b {{ right: 90px; color: var(--gold); }}
+#s1 .legend {{ position: absolute; left: 90px; right: 90px; top: 1210px; display: flex; gap: 30px; font-size: 30px; font-weight: 700; }}
+#s1 .legend i {{ display: inline-block; width: 24px; height: 24px; border-radius: 6px; margin-right: 10px; vertical-align: -3px; }}
 """, f"""
-    <div class="kicker" id="s1-k">힐스테이트운정 59B · 최근 6개월</div>
-    <div class="title" id="s1-t">실거래 <b>{S['total']}건</b></div>
-    <div class="sum" id="s1-sum"><div>매매<b style="color:var(--gold)">{S['sale']}</b></div><div>전세<b style="color:var(--hill)">{S['jeon']}</b></div><div>월세<b style="color:var(--pru)">{S['wol']}</b></div></div>
+    <div class="kicker" id="s1-k">힐스테이트운정 59B · 6개월 실거래</div>
+    <div class="title" id="s1-t">앞·뒤 <b>3개월</b> 비교</div>
+    <div class="grp a" id="s1-ga">6~8월 {A['total']}건</div>
+    <div class="grp b" id="s1-gb">9~11월 {B['total']}건</div>
     <div class="chart">{''.join(bars)}</div>
-    <div class="fine" style="top:1250px">59B · 전용 59.98㎡ · 25평형 · 2026.6.1~11.27 계약</div>
+    <div class="legend"><span><i style="background:var(--gold)"></i>매매</span><span><i style="background:var(--hill)"></i>전세</span><span><i style="background:var(--pru)"></i>월세</span></div>
+    <div class="fine" style="top:1270px">59B · 전용 59.98㎡ · 2026.6.1~11.27 계약</div>
 """, f"""
       tl.fromTo(q('#s1-k'), {UP}, 0.05);
       tl.fromTo(q('#s1-t'), {POP}, 0.15);
-      tl.fromTo(q('#s1-sum'), {UP}, {at('s1', 1)});
 """ + "".join(
     f"      tl.fromTo(q('#s1-c{i} .stk'), {{ scaleY: 0 }}, {{ scaleY: 1, duration: 0.5, ease: 'power3.out' }}, {0.5 + i * 0.12:.2f});\n"
     f"      tl.fromTo(q('#s1-c{i} .n'), {{ opacity: 0 }}, {{ opacity: 1, duration: 0.2 }}, {0.8 + i * 0.12:.2f});\n"
-    for i in range(6)))
-
-# ---------------- S2: sale — monthly median line ----------------
-CX0, CX1, CY0, CY1 = 140, 940, 560, 1000   # plot box (px in 1080 frame)
-LO, HI = 46000, 52000
-pts = []
-for i, (m, n, med) in enumerate(S["sale_monthly"]):
-    x = CX0 + (CX1 - CX0) * i / 5
-    y = CY1 - (CY1 - CY0) * (med - LO) / (HI - LO)
-    pts.append((x, y, n, med, MON[i]))
-poly = " ".join(f"{x:.0f},{y:.0f}" for x, y, *_ in pts)
-y_lo = CY1 - (CY1 - CY0) * (S["sale_min"] - LO) / (HI - LO)
-y_hi = CY1 - (CY1 - CY0) * (S["sale_max"] - LO) / (HI - LO)
-dots = "".join(
-    f'<g class="dot" id="s2-p{i}"><circle cx="{x:.0f}" cy="{y:.0f}" r="14"/><text x="{x:.0f}" y="{y - 32:.0f}" class="v">{med / 10000:.2f}</text>'
-    f'<text x="{x:.0f}" y="{CY1 + 70}" class="m">{lab}</text><text x="{x:.0f}" y="{CY1 + 110}" class="c">{n}건</text></g>'
-    for i, (x, y, n, med, lab) in enumerate(pts))
-s2 = scene("s2", COMMON + """
-#s2 svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
-#s2 .band { fill: rgba(242,193,78,.12); }
-#s2 .bl { stroke: rgba(242,193,78,.55); stroke-width: 3; stroke-dasharray: 10 10; }
-#s2 .bt { fill: var(--gold); font: 700 28px Pretendard; }
-#s2 polyline { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
-#s2 circle { fill: var(--bg); stroke: var(--gold); stroke-width: 7; }
-#s2 text { text-anchor: middle; font-family: Pretendard; }
-#s2 .v { fill: var(--ink); font-size: 34px; font-weight: 800; }
-#s2 .m { fill: var(--muted); font-size: 30px; font-weight: 700; }
-#s2 .c { fill: var(--muted); font-size: 26px; font-weight: 600; }
-#s2 .unit { position: absolute; left: 90px; top: 500px; font-size: 26px; color: var(--muted); font-weight: 600; }
-""", f"""
-    <div class="kicker" id="s2-k">매매 · 월별 중간값</div>
-    <div class="title" id="s2-t"><span class="badge" style="background:var(--gold)">매매</span> <b>{won(S['sale_med'])}</b></div>
-    <div class="unit">억 원 · 6개월 {S['sale']}건 중간값 {won(S['sale_med'])}만 원</div>
-    <svg viewBox="0 0 1080 1920">
-      <g id="s2-band"><rect class="band" x="{CX0 - 50}" y="{y_hi:.0f}" width="{CX1 - CX0 + 100}" height="{y_lo - y_hi:.0f}"/>
-      <line class="bl" x1="{CX0 - 50}" x2="{CX1 + 50}" y1="{y_hi:.0f}" y2="{y_hi:.0f}"/><line class="bl" x1="{CX0 - 50}" x2="{CX1 + 50}" y1="{y_lo:.0f}" y2="{y_lo:.0f}"/>
-      <text class="bt" x="540" y="{CY1 + 190}" style="font-size:38px">최저 {won(S['sale_min'])}  ·  최고 {won(S['sale_max'])}</text></g>
-      <polyline id="s2-line" points="{poly}" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>
-      {dots}
-    </svg>
-""", f"""
-      tl.fromTo(q('#s2-k'), {UP}, 0.0);
-      tl.fromTo(q('#s2-t'), {UP}, 0.1);
-      tl.fromTo(q('#s2-line'), {{ strokeDashoffset: 1 }}, {{ strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }}, 0.5);
-""" + "".join(f"      tl.fromTo(q('#s2-p{i}'), {{ opacity: 0 }}, {{ opacity: 1, duration: 0.25 }}, {0.5 + i * 0.3:.2f});\n" for i in range(6)) + f"""
-      tl.fromTo(q('#s2-band'), {{ opacity: 0 }}, {{ opacity: 1, duration: 0.5 }}, {at('s2', 2)});
+    for i in range(6)) + f"""
+      tl.fromTo(q('#s1-ga'), {UP}, {at('s1', 2)});
+      tl.fromTo(q('#s1-gb'), {UP}, {at('s1', 2) + 0.4});
 """)
 
-# ---------------- S3: jeonse new vs renewal ----------------
-s3 = scene("s3", COMMON + """
-#s3 .cmp { position: absolute; left: 70px; right: 70px; top: 480px; height: 360px; display: flex; gap: 22px; }
-#s3 .bx { flex: 1; border-radius: 30px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-#s3 .bx.new { border-color: var(--hill); background: var(--hill-soft); }
-#s3 .bx small { font-size: 36px; font-weight: 800; color: var(--muted); }
-#s3 .bx.new small { color: var(--hill); }
-#s3 .bx b { font-size: 84px; font-weight: 800; letter-spacing: -.03em; margin: 10px 0 6px; }
-#s3 .bx em { font-style: normal; font-size: 30px; color: var(--muted); font-weight: 600; }
-#s3 .gap { position: absolute; left: 0; right: 0; top: 880px; text-align: center; }
-#s3 .gap span { display: inline-block; padding: 12px 36px; border-radius: 40px; background: var(--line); font-size: 44px; font-weight: 800; }
+# ---------------- S2/S3/S4: compare cards ----------------
+CMP_CSS = COMMON + """
+.cmp { position: absolute; left: 70px; right: 70px; top: 470px; height: 330px; display: flex; align-items: center; gap: 20px; }
+.cmp .bx { flex: 1; height: 100%; border-radius: 30px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cmp .bx.now { border-color: var(--gold); background: rgba(242,193,78,.10); }
+.cmp .bx small { font-size: 32px; font-weight: 700; color: var(--muted); }
+.cmp .bx b { font-size: 84px; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; }
+.cmp .bx.now b { color: var(--gold); }
+.cmp .bx em { font-style: normal; font-size: 30px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+.cmp .ar { font-size: 64px; font-weight: 800; color: var(--gold); }
+.delta { position: absolute; left: 0; right: 0; top: 830px; text-align: center; }
+.delta span { display: inline-block; padding: 12px 36px; border-radius: 40px; background: var(--up); color: #fff; font-size: 52px; font-weight: 800; }
+.delta span.flat { background: var(--line); color: var(--ink); }
+.info { position: absolute; left: 70px; right: 70px; top: 960px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+.info span { font-size: 38px; font-weight: 800; }
+.info b { font-size: 54px; font-weight: 800; color: var(--hill); }
+.info b small { font-size: 32px; color: var(--muted); margin-left: 10px; }
+"""
+
+
+def cmp(cid, a_val, b_val, a_note, b_note, unit=""):
+    return f"""    <div class="cmp" id="{cid}-cmp"><div class="bx" id="{cid}-a"><small>6~8월</small><b>{a_val}{unit}</b><em>{a_note}</em></div><div class="ar">→</div><div class="bx now" id="{cid}-b"><small>9~11월</small><b>{b_val}{unit}</b><em>{b_note}</em></div></div>"""
+
+
+def cmp_js(cid, ta, tb, tdelta, tinfo):
+    return f"""
+      tl.fromTo(q('#{cid}-k'), {UP}, 0.0);
+      tl.fromTo(q('#{cid}-t'), {UP}, 0.1);
+      tl.fromTo(q('#{cid}-a'), {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }}, {ta});
+      tl.fromTo(q('#{cid}-b'), {{ opacity: 0, x: 40 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }}, {tb});
+      tl.fromTo(q('#{cid}-d'), {POP}, {tdelta});
+      tl.fromTo(q('#{cid}-i'), {UP}, {tinfo});
+"""
+
+
+s2 = scene("s2", CMP_CSS, f"""
+    <div class="kicker" id="s2-k">매매 · 중간값</div>
+    <div class="title" id="s2-t"><span class="badge" style="background:var(--gold);font-size:44px;vertical-align:14px">매매</span> {A['sale']}건 → {B['sale']}건</div>
+{cmp('s2', won(A['sale_med']), won(B['sale_med']), f"{A['sale']}건", f"{B['sale']}건")}
+    <div class="delta" id="s2-d"><span>▲ {(B['sale_med'] - A['sale_med']):,.0f}만 원</span></div>
+    <div class="info" id="s2-i"><span>최고가 · {int(S['top']['date'][5:7])}월</span><b>{won(S['top']['val'])}<small>{S['top']['floor']}</small></b></div>
+    <div class="fine">만 원 단위</div>
+""", cmp_js("s2", 0.3, at("s2", 1), at("s2", 2), at("s2", 3)))
+
+s3 = scene("s3", CMP_CSS + """
+#s3 .split { position: absolute; left: 70px; right: 70px; top: 960px; height: 150px; border-radius: 28px; overflow: hidden; display: flex; }
+#s3 .split div { display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 800; color: #0c1519; transform-origin: left center; }
+#s3 .split .n { background: var(--hill); } #s3 .split .r { background: var(--pru); }
 """, f"""
-    <div class="kicker" id="s3-k">전세 · 중간값</div>
-    <div class="title" id="s3-t"><span class="badge" style="background:var(--hill)">전세</span> <b>{S['jeon']}건</b></div>
-    <div class="cmp"><div class="bx new" id="s3-a"><small>신규 계약</small><b>{won(S['jn_med'])}</b><em>{S['jeon_new']}건 · {won(S['jn_min'])}~{won(S['jn_max'])}</em></div>
-    <div class="bx" id="s3-b"><small>갱신 계약</small><b>{won(S['jr_med'])}</b><em>{S['jeon_renew']}건</em></div></div>
-    <div class="gap" id="s3-g"><span>차이 {S['jn_med'] - S['jr_med']:,.0f}만 원</span></div>
-    <div class="fine" style="top:1010px">갱신 계약은 기존 세입자 재계약 (인상 상한 5% 적용 가능)</div>
+    <div class="kicker" id="s3-k">전세 · 신규 계약 중간값</div>
+    <div class="title" id="s3-t"><span class="badge" style="background:var(--hill);font-size:44px;vertical-align:14px">전세</span> {A['jeon']}건 → {B['jeon']}건</div>
+{cmp('s3', won(A['jeon_new_med']), won(B['jeon_new_med']), f"신규 계약 {A['jeon_new']}건", f"신규 계약 {B['jeon_new']}건")}
+    <div class="delta" id="s3-d"><span>▲ {(B['jeon_new_med'] - A['jeon_new_med']):,.0f}만 원</span></div>
+    <div class="info" id="s3-i"><span>갱신 계약 중간값</span><b>{won(A['jeon_renew_med'])} → {won(B['jeon_renew_med'])}</b></div>
+    <div class="fine">위 금액은 신규 계약만 · 갱신 계약은 따로 표시</div>
+""", cmp_js("s3", 0.3, at("s3", 1), at("s3", 2), at("s3", 3)))
+
+s4 = scene("s4", CMP_CSS + "#s4 .cmp { top: 530px; } #s4 .delta { top: 890px; } #s4 .info { top: 1020px; }", f"""
+    <div class="kicker" id="s4-k">월세 · 거래 건수</div>
+    <div class="title" id="s4-t" style="right:280px;font-size:84px"><span class="badge" style="background:var(--pru);font-size:44px;vertical-align:14px">월세</span> 제일 많이<br/>늘었어요</div>
+{cmp('s4', A['wol'], B['wol'], '전체 월세', '전체 월세', '건')}
+    <div class="delta" id="s4-d"><span>▲ {B['wol'] - A['wol']}건</span></div>
+    <div class="info" id="s4-i"><span>보증금 3천 기준 월세</span><b>{A['wol3_med']} → {B['wol3_med']}<small>만 원</small></b></div>
+    <div class="fine">월세 금액은 보증금 3,000만 원 신규 계약 중간값 ({len(A['wol3'])}건 → {len(B['wol3'])}건)</div>
+""", cmp_js("s4", 0.3, at("s4", 1) - 0.4, at("s4", 1) + 0.5, at("s4", 2)))
+
+# ---------------- S5: summary ----------------
+s5 = scene("s5", COMMON + """
+#s5 .row { position: absolute; left: 70px; right: 70px; height: 140px; border-radius: 28px; background: var(--panel); border: 2px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+#s5 .row span { font-size: 44px; font-weight: 800; }
+#s5 .row b { font-size: 52px; font-weight: 800; color: var(--up); }
+#s5 #s5-r1 { top: 470px; } #s5 #s5-r2 { top: 630px; } #s5 #s5-r3 { top: 790px; }
+#s5 .warn { position: absolute; left: 70px; right: 70px; top: 970px; padding: 30px 40px; border-radius: 28px; border: 2px dashed var(--gold); font-size: 38px; font-weight: 700; line-height: 1.4; color: var(--gold); }
 """, f"""
-      tl.fromTo(q('#s3-k'), {UP}, 0.0);
-      tl.fromTo(q('#s3-t'), {UP}, 0.1);
-      tl.fromTo(q('#s3-a'), {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }}, {at('s3', 1)});
-      tl.fromTo(q('#s3-b'), {{ opacity: 0, x: 40 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }}, {at('s3', 2)});
-      tl.fromTo(q('#s3-g'), {POP}, {at('s3', 2) + 1.0});
+    <div class="kicker" id="s5-k">9~11월 정리 · 직전 3개월 대비</div>
+    <div class="title" id="s5-t">한눈에 보기</div>
+    <div class="row" id="s5-r1"><span>매매 중간값</span><b>▲ {(B['sale_med'] - A['sale_med']):,.0f}만</b></div>
+    <div class="row" id="s5-r2"><span>전세 신규 중간값</span><b>▲ {(B['jeon_new_med'] - A['jeon_new_med']):,.0f}만</b></div>
+    <div class="row" id="s5-r3"><span>월세 거래</span><b>▲ {B['wol'] - A['wol']}건</b></div>
+    <div class="warn" id="s5-w">매매는 3개월에 10건 안팎이라<br/>한두 건에 따라 숫자가 달라질 수 있어요</div>
+""", f"""
+      tl.fromTo(q('#s5-k'), {UP}, 0.0);
+      tl.fromTo(q('#s5-t'), {UP}, 0.1);
+      tl.fromTo(q('#s5-r1'), {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' }}, 0.25);
+      tl.fromTo(q('#s5-r2'), {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' }}, 0.45);
+      tl.fromTo(q('#s5-r3'), {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' }}, 0.65);
+      tl.fromTo(q('#s5-w'), {UP}, 0.9);
 """)
 
-# ---------------- S4: monthly rent ----------------
-wm = [m["월세"] for m in S["monthly"]]
-wmax = max(wm)
-wbars = "".join(
-    f'<div class="wc{" hi" if n == wmax else ""}" id="s4-w{i}"><div class="n">{n}</div><div class="b" style="height:{round(n / wmax * 230)}px"></div><div class="m">{MON[i]}</div></div>'
-    for i, n in enumerate(wm))
-s4 = scene("s4", COMMON + """
-#s4 .big { position: absolute; left: 70px; right: 70px; top: 470px; height: 250px; border-radius: 30px; background: rgba(143,168,255,.12); border: 2px solid var(--pru); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-#s4 .big small { font-size: 32px; color: var(--muted); font-weight: 700; }
-#s4 .big b { font-size: 110px; font-weight: 800; color: var(--pru); letter-spacing: -.02em; }
-#s4 .big b small { font-size: 44px; color: var(--ink); }
-#s4 .wch { position: absolute; left: 110px; right: 110px; top: 790px; height: 360px; display: flex; align-items: flex-end; gap: 26px; }
-#s4 .wc { flex: 1; display: flex; flex-direction: column; align-items: center; }
-#s4 .wc .b { width: 100%; border-radius: 12px; background: rgba(143,168,255,.45); transform-origin: bottom center; }
-#s4 .wc.hi .b { background: var(--pru); }
-#s4 .wc .n { font-size: 32px; font-weight: 800; margin-bottom: 6px; }
-#s4 .wc.hi .n { color: var(--pru); }
-#s4 .wc .m { margin-top: 10px; font-size: 28px; font-weight: 700; color: var(--muted); }
-""", f"""
-    <div class="kicker" id="s4-k">월세 · 보증금 3천 기준</div>
-    <div class="title" id="s4-t"><span class="badge" style="background:var(--pru)">월세</span> <b>{S['wol']}건</b></div>
-    <div class="big" id="s4-big"><small>보증금 / 월세 (만 원)</small><b>3,000 <small>/</small> {S['w3_med']}</b></div>
-    <div class="wch">{wbars}</div>
-    <div class="fine" style="top:1180px">월세 금액: 보증금 3,000만 원 신규 계약 {len(S['w3'])}건 ({min(S['w3'])}~{max(S['w3'])}만 원) 중간값</div>
-""", f"""
-      tl.fromTo(q('#s4-k'), {UP}, 0.0);
-      tl.fromTo(q('#s4-t'), {UP}, 0.1);
-      tl.fromTo(q('#s4-big'), {POP}, {at('s4', 1)});
-""" + "".join(f"      tl.fromTo(q('#s4-w{i} .b'), {{ scaleY: 0 }}, {{ scaleY: 1, duration: 0.4, ease: 'power3.out' }}, {at('s4', 2) - 0.3 + i * 0.08:.2f});\n" for i in range(6)))
-
-# ---------------- S5: outro ----------------
-s5 = scene("s5", """
-#s5 .logo { position: absolute; left: 50%; top: 250px; width: 440px; margin-left: -220px; border-radius: 44px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
-#s5 .ask { position: absolute; left: 60px; right: 60px; top: 735px; text-align: center; font-size: 46px; font-weight: 800; color: var(--hill); }
-#s5 .name { position: absolute; left: 60px; right: 60px; top: 810px; text-align: center; font-size: 76px; font-weight: 800; letter-spacing: -.02em; }
-#s5 .tel { position: absolute; left: 60px; right: 60px; top: 905px; text-align: center; font-size: 112px; font-weight: 800; color: var(--gold); }
-#s5 .note { position: absolute; left: 60px; right: 60px; top: 1290px; text-align: center; font-size: 26px; color: var(--muted); line-height: 1.5; }
+# ---------------- S6: outro ----------------
+s6 = scene("s6", """
+#s6 .logo { position: absolute; left: 50%; top: 250px; width: 440px; margin-left: -220px; border-radius: 44px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+#s6 .ask { position: absolute; left: 60px; right: 60px; top: 735px; text-align: center; font-size: 46px; font-weight: 800; color: var(--hill); }
+#s6 .name { position: absolute; left: 60px; right: 60px; top: 810px; text-align: center; font-size: 76px; font-weight: 800; letter-spacing: -.02em; }
+#s6 .tel { position: absolute; left: 60px; right: 60px; top: 905px; text-align: center; font-size: 112px; font-weight: 800; color: var(--gold); }
+#s6 .note { position: absolute; left: 60px; right: 60px; top: 1290px; text-align: center; font-size: 26px; color: var(--muted); line-height: 1.5; }
 """, """
-    <img class="logo" id="s5-logo" src="assets/images/logo.png" alt="현대베스트부동산" />
-    <div class="ask" id="s5-ask">힐스테이트운정 59B 매매 · 전월세 상담</div>
-    <div class="name" id="s5-name">현대베스트부동산</div>
-    <div class="tel" id="s5-tel">031-949-6649</div>
-    <div class="note" id="s5-n">국토부 실거래 2026.6.1~11.27 계약 · 59B(전용 59.98㎡)<br/>시세 예측·투자 권유 아님</div>
+    <img class="logo" id="s6-logo" src="assets/images/logo.png" alt="현대베스트부동산" />
+    <div class="ask" id="s6-ask">힐스테이트운정 59B 매매 · 전월세 상담</div>
+    <div class="name" id="s6-name">현대베스트부동산</div>
+    <div class="tel" id="s6-tel">031-949-6649</div>
+    <div class="note" id="s6-n">국토부 실거래 2026.6.1~11.27 계약 · 59B(전용 59.98㎡)<br/>시세 예측·투자 권유 아님</div>
 """, """
-      tl.fromTo(q('#s5-logo'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.8)' }, 0.0);
-      tl.fromTo(q('#s5-ask'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.25);
-      tl.fromTo(q('#s5-name'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.4);
-      tl.fromTo(q('#s5-tel'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.55);
-      tl.fromTo(q('#s5-tel'), { scale: 1 }, { scale: 1.06, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }, 3.6);
-      tl.fromTo(q('#s5-n'), { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.7);
+      tl.fromTo(q('#s6-logo'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.8)' }, 0.0);
+      tl.fromTo(q('#s6-ask'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.25);
+      tl.fromTo(q('#s6-name'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.4);
+      tl.fromTo(q('#s6-tel'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.55);
+      tl.fromTo(q('#s6-tel'), { scale: 1 }, { scale: 1.06, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }, 3.6);
+      tl.fromTo(q('#s6-n'), { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.7);
 """)
 
 
@@ -269,9 +263,8 @@ def cap_size(text, base=62, minimum=44, maxw=920):
 
 
 cap_divs, cap_js = [], []
-last = order[-1]
 for i, p in enumerate(PHR):
-    if p["scene"] == last:
+    if p["scene"] == "s6":
         continue
     plain = p["text"].replace("[[", "").replace("]]", "")
     html = re.sub(r"\[\[(.+?)\]\]", r"<b>\1</b>", p["text"])
@@ -290,13 +283,13 @@ caps = scene("caps", """
 #caps .cg b { color: #FFD43B; font-weight: 800; }
 """, "\n".join(cap_divs), "\n".join(cap_js))
 
-for name, html in [("s1", s1), ("s2", s2), ("s3", s3), ("s4", s4), ("s5", s5), ("caps", caps)]:
+for name, html in [("s1", s1), ("s2", s2), ("s3", s3), ("s4", s4), ("s5", s5), ("s6", s6), ("caps", caps)]:
     (COMP / f"{name}.html").write_text(html, encoding="utf-8")
 
 hosts = "\n".join(
     f'      <div id="{cid}" data-composition-id="{cid}" data-composition-src="compositions/{cid}.html" data-start="{a}" data-duration="{round(b - a, 2)}" data-track-index="1" data-track-kind="graphics" data-width="{W}" data-height="{H}" style="z-index:2"></div>'
     for cid, a, b in SCENES)
-outro_start = START[last]
+outro_start = START["s6"]
 index = f"""<!doctype html>
 <html lang="ko">
   <head>

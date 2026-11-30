@@ -13,34 +13,34 @@
  }
     
 .kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
-.title  { position: absolute; left: 90px; right: 280px; top: 290px; font-size: 88px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.title b { color: var(--gold); }
-.badge { display: inline-block; padding: 4px 22px; border-radius: 24px; font-size: 44px; font-weight: 800; color: #0c1519; vertical-align: 14px; }
+.title  { position: absolute; left: 90px; right: 90px; top: 290px; font-size: 90px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+.badge { display: inline-block; padding: 6px 22px; border-radius: 24px; font-size: 32px; font-weight: 800; color: #0c1519; }
 .fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
-.info { position: absolute; left: 70px; right: 70px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
-.info span { font-size: 38px; font-weight: 800; }
-.info b { font-size: 54px; font-weight: 800; color: var(--hill); }
-.info b small { font-size: 30px; color: var(--muted); margin-left: 10px; }
 
-#s1 .title { font-size: 110px; }
-#s1 .sum { position: absolute; left: 90px; right: 90px; top: 430px; display: flex; gap: 18px; }
-#s1 .sum div { flex: 1; height: 120px; border-radius: 24px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; color: var(--muted); }
-#s1 .sum b { font-size: 54px; font-weight: 800; }
-#s1 .chart { position: absolute; left: 90px; right: 90px; top: 600px; height: 540px; display: flex; align-items: flex-end; gap: 22px; }
+#s1 .title { font-size: 96px; }
+#s1 .title b { color: var(--gold); }
+#s1 .chart { position: absolute; left: 90px; right: 90px; top: 560px; height: 590px; display: flex; align-items: flex-end; gap: 22px; }
 #s1 .col { flex: 1; display: flex; flex-direction: column; align-items: center; }
-#s1 .col .n { font-size: 34px; font-weight: 800; margin-bottom: 8px; }
+#s1 .col .n { font-size: 36px; font-weight: 800; margin-bottom: 8px; }
 #s1 .col .stk { width: 100%; display: flex; flex-direction: column-reverse; border-radius: 14px; overflow: hidden; transform-origin: bottom center; }
-#s1 .s, #s1 .sg.s { background: var(--gold); } #s1 .sg.j { background: var(--hill); } #s1 .sg.w { background: var(--pru); }
+#s1 .col.a { opacity: .55; }
+#s1 .sg.s { background: var(--gold); } #s1 .sg.j { background: var(--hill); } #s1 .sg.w { background: var(--pru); }
 #s1 .col .m { margin-top: 12px; font-size: 32px; font-weight: 700; color: var(--muted); }
+#s1 .grp { position: absolute; top: 500px; width: 420px; text-align: center; font-size: 34px; font-weight: 800; }
+#s1 .grp.a { left: 90px; color: var(--muted); } #s1 .grp.b { right: 90px; color: var(--gold); }
+#s1 .legend { position: absolute; left: 90px; right: 90px; top: 1210px; display: flex; gap: 30px; font-size: 30px; font-weight: 700; }
+#s1 .legend i { display: inline-block; width: 24px; height: 24px; border-radius: 6px; margin-right: 10px; vertical-align: -3px; }
 
   </style>
   <div id="s1" data-composition-id="s1" data-width="1080" data-height="1920">
 
-    <div class="kicker" id="s1-k">힐스테이트운정 59B · 최근 6개월</div>
-    <div class="title" id="s1-t">실거래 <b>101건</b></div>
-    <div class="sum" id="s1-sum"><div>매매<b style="color:var(--gold)">23</b></div><div>전세<b style="color:var(--hill)">50</b></div><div>월세<b style="color:var(--pru)">28</b></div></div>
-    <div class="chart"><div class="col" id="s1-c0"><div class="n">18</div><div class="stk"><span class="sg w" style="height:78px"></span><span class="sg j" style="height:195px"></span><span class="sg s" style="height:78px"></span></div><div class="m">6월</div></div><div class="col" id="s1-c1"><div class="n">16</div><div class="stk"><span class="sg w" style="height:20px"></span><span class="sg j" style="height:176px"></span><span class="sg s" style="height:117px"></span></div><div class="m">7월</div></div><div class="col" id="s1-c2"><div class="n">15</div><div class="stk"><span class="sg w" style="height:98px"></span><span class="sg j" style="height:137px"></span><span class="sg s" style="height:59px"></span></div><div class="m">8월</div></div><div class="col" id="s1-c3"><div class="n">16</div><div class="stk"><span class="sg w" style="height:98px"></span><span class="sg j" style="height:137px"></span><span class="sg s" style="height:78px"></span></div><div class="m">9월</div></div><div class="col" id="s1-c4"><div class="n">22</div><div class="stk"><span class="sg w" style="height:176px"></span><span class="sg j" style="height:195px"></span><span class="sg s" style="height:59px"></span></div><div class="m">10월</div></div><div class="col" id="s1-c5"><div class="n">14</div><div class="stk"><span class="sg w" style="height:78px"></span><span class="sg j" style="height:137px"></span><span class="sg s" style="height:59px"></span></div><div class="m">11월</div></div></div>
-    <div class="fine" style="top:1250px">59B · 전용 59.98㎡ · 25평형 · 2026.6.1~11.27 계약</div>
+    <div class="kicker" id="s1-k">힐스테이트운정 59B · 6개월 실거래</div>
+    <div class="title" id="s1-t">앞·뒤 <b>3개월</b> 비교</div>
+    <div class="grp a" id="s1-ga">6~8월 49건</div>
+    <div class="grp b" id="s1-gb">9~11월 52건</div>
+    <div class="chart"><div class="col a" id="s1-c0"><div class="n">18</div><div class="stk"><span class="sg w" style="height:85px"></span><span class="sg j" style="height:214px"></span><span class="sg s" style="height:85px"></span></div><div class="m">6월</div></div><div class="col a" id="s1-c1"><div class="n">16</div><div class="stk"><span class="sg w" style="height:21px"></span><span class="sg j" style="height:192px"></span><span class="sg s" style="height:128px"></span></div><div class="m">7월</div></div><div class="col a" id="s1-c2"><div class="n">15</div><div class="stk"><span class="sg w" style="height:107px"></span><span class="sg j" style="height:150px"></span><span class="sg s" style="height:64px"></span></div><div class="m">8월</div></div><div class="col b" id="s1-c3"><div class="n">16</div><div class="stk"><span class="sg w" style="height:107px"></span><span class="sg j" style="height:150px"></span><span class="sg s" style="height:85px"></span></div><div class="m">9월</div></div><div class="col b" id="s1-c4"><div class="n">22</div><div class="stk"><span class="sg w" style="height:192px"></span><span class="sg j" style="height:214px"></span><span class="sg s" style="height:64px"></span></div><div class="m">10월</div></div><div class="col b" id="s1-c5"><div class="n">14</div><div class="stk"><span class="sg w" style="height:85px"></span><span class="sg j" style="height:150px"></span><span class="sg s" style="height:64px"></span></div><div class="m">11월*</div></div></div>
+    <div class="legend"><span><i style="background:var(--gold)"></i>매매</span><span><i style="background:var(--hill)"></i>전세</span><span><i style="background:var(--pru)"></i>월세</span></div>
+    <div class="fine" style="top:1270px">59B · 전용 59.98㎡ · 2026.6.1~11.27 계약</div>
 
   </div>
   <script>
@@ -50,7 +50,6 @@
 
       tl.fromTo(q('#s1-k'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.05);
       tl.fromTo(q('#s1-t'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)' }, 0.15);
-      tl.fromTo(q('#s1-sum'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 2.12);
       tl.fromTo(q('#s1-c0 .stk'), { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: 'power3.out' }, 0.50);
       tl.fromTo(q('#s1-c0 .n'), { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.80);
       tl.fromTo(q('#s1-c1 .stk'), { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: 'power3.out' }, 0.62);
@@ -63,6 +62,9 @@
       tl.fromTo(q('#s1-c4 .n'), { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.28);
       tl.fromTo(q('#s1-c5 .stk'), { scaleY: 0 }, { scaleY: 1, duration: 0.5, ease: 'power3.out' }, 1.10);
       tl.fromTo(q('#s1-c5 .n'), { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.40);
+
+      tl.fromTo(q('#s1-ga'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 3.64);
+      tl.fromTo(q('#s1-gb'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 4.04);
 
       window.__timelines["s1"] = tl;
     })();

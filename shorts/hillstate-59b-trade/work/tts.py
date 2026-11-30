@@ -6,7 +6,7 @@ for i,(sc,disp,sp,pause) in enumerate(PH):
     mp3=f'work/ph/{i:02d}.mp3'; wav=f'work/ph/{i:02d}.wav'
     for a in range(5):
         if not os.path.exists(wav):
-            subprocess.run(['edge-tts','--proxy',os.environ['HTTPS_PROXY'],'--voice','ko-KR-SunHiNeural','--rate=+6%','--text',sp,'--write-media',mp3],capture_output=True)
+            subprocess.run(['edge-tts','--proxy',os.environ['HTTPS_PROXY'],'--voice','ko-KR-SunHiNeural','--rate=+12%','--text',sp,'--write-media',mp3],capture_output=True)
             r=subprocess.run(['ffmpeg','-y','-v','error','-i',mp3,'-af','silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse','-ar','48000','-ac','1',wav],capture_output=True)
             if r.returncode: os.path.exists(wav) and os.remove(wav); continue
         break

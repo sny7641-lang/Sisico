@@ -12,20 +12,26 @@
   --gold: #f2c14e; --pru: #8fa8ff; --up: #ff7a6b;
  }
     
-#s5 .logo { position: absolute; left: 50%; top: 250px; width: 440px; margin-left: -220px; border-radius: 44px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
-#s5 .ask { position: absolute; left: 60px; right: 60px; top: 735px; text-align: center; font-size: 46px; font-weight: 800; color: var(--hill); }
-#s5 .name { position: absolute; left: 60px; right: 60px; top: 810px; text-align: center; font-size: 76px; font-weight: 800; letter-spacing: -.02em; }
-#s5 .tel { position: absolute; left: 60px; right: 60px; top: 905px; text-align: center; font-size: 112px; font-weight: 800; color: var(--gold); }
-#s5 .note { position: absolute; left: 60px; right: 60px; top: 1290px; text-align: center; font-size: 26px; color: var(--muted); line-height: 1.5; }
+.kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
+.title  { position: absolute; left: 90px; right: 90px; top: 290px; font-size: 90px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+.badge { display: inline-block; padding: 6px 22px; border-radius: 24px; font-size: 32px; font-weight: 800; color: #0c1519; }
+.fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
+
+#s5 .row { position: absolute; left: 70px; right: 70px; height: 140px; border-radius: 28px; background: var(--panel); border: 2px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+#s5 .row span { font-size: 44px; font-weight: 800; }
+#s5 .row b { font-size: 52px; font-weight: 800; color: var(--up); }
+#s5 #s5-r1 { top: 470px; } #s5 #s5-r2 { top: 630px; } #s5 #s5-r3 { top: 790px; }
+#s5 .warn { position: absolute; left: 70px; right: 70px; top: 970px; padding: 30px 40px; border-radius: 28px; border: 2px dashed var(--gold); font-size: 38px; font-weight: 700; line-height: 1.4; color: var(--gold); }
 
   </style>
   <div id="s5" data-composition-id="s5" data-width="1080" data-height="1920">
 
-    <img class="logo" id="s5-logo" src="assets/images/logo.png" alt="현대베스트부동산" />
-    <div class="ask" id="s5-ask">힐스테이트운정 59B 매매 · 전월세 상담</div>
-    <div class="name" id="s5-name">현대베스트부동산</div>
-    <div class="tel" id="s5-tel">031-949-6649</div>
-    <div class="note" id="s5-n">국토부 실거래 2026.6.1~11.27 계약 · 59B(전용 59.98㎡)<br/>시세 예측·투자 권유 아님</div>
+    <div class="kicker" id="s5-k">9~11월 정리 · 직전 3개월 대비</div>
+    <div class="title" id="s5-t">한눈에 보기</div>
+    <div class="row" id="s5-r1"><span>매매 중간값</span><b>▲ 500만</b></div>
+    <div class="row" id="s5-r2"><span>전세 신규 중간값</span><b>▲ 1,000만</b></div>
+    <div class="row" id="s5-r3"><span>월세 거래</span><b>▲ 8건</b></div>
+    <div class="warn" id="s5-w">매매는 3개월에 10건 안팎이라<br/>한두 건에 따라 숫자가 달라질 수 있어요</div>
 
   </div>
   <script>
@@ -33,12 +39,12 @@
       const tl = gsap.timeline({ paused: true });
       const q = (s) => document.querySelector("#s5 " + s);
 
-      tl.fromTo(q('#s5-logo'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.5, ease: 'back.out(1.8)' }, 0.0);
-      tl.fromTo(q('#s5-ask'), { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.25);
-      tl.fromTo(q('#s5-name'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.4);
-      tl.fromTo(q('#s5-tel'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 0.55);
-      tl.fromTo(q('#s5-tel'), { scale: 1 }, { scale: 1.06, duration: 0.3, yoyo: true, repeat: 1, ease: 'power2.out' }, 3.6);
-      tl.fromTo(q('#s5-n'), { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.7);
+      tl.fromTo(q('#s5-k'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.0);
+      tl.fromTo(q('#s5-t'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.1);
+      tl.fromTo(q('#s5-r1'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' }, 0.25);
+      tl.fromTo(q('#s5-r2'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' }, 0.45);
+      tl.fromTo(q('#s5-r3'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, ease: 'power3.out' }, 0.65);
+      tl.fromTo(q('#s5-w'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.9);
 
       window.__timelines["s5"] = tl;
     })();

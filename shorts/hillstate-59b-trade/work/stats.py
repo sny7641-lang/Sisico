@@ -29,3 +29,15 @@ S = dict(
 S["ratio"] = round(S["jn_med"] / S["sale_med"] * 100)
 if __name__ == "__main__":
     print(json.dumps(S, ensure_ascii=False, indent=1))
+
+
+# ---- 앞 3개월(6~8월) vs 뒤 3개월(9~11월) 비교용 ----
+def _blk(ms):
+    s = [r["val"] for r in k("매매", ms)]; j = k("전세", ms)
+    jn = [r["val"] for r in j if r["status"] != "갱신"]; jr = [r["val"] for r in j if r["status"] == "갱신"]
+    w = k("월세", ms); w3 = [r["rent"] for r in w if r["status"] != "갱신" and r["dep"] == 3000]
+    return dict(total=len([r for r in R if r["date"][:7] in ms]), sale=len(s), sale_med=st.median(s), sale_max=max(s),
+                jeon=len(j), jeon_new=len(jn), jeon_renew=len(jr), jeon_new_med=st.median(jn), jeon_renew_med=st.median(jr),
+                wol=len(w), wol3=sorted(w3), wol3_med=round(st.median(w3)))
+A = _blk(MONTHS[:3]); B = _blk(MONTHS[3:])
+TOP = max(k("매매", MONTHS[3:]), key=lambda r: (r["val"], r["date"]))

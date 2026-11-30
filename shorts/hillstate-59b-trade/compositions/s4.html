@@ -13,35 +13,35 @@
  }
     
 .kicker { position: absolute; left: 90px; right: 280px; top: 230px; font-size: 36px; font-weight: 700; color: var(--hill); }
-.title  { position: absolute; left: 90px; right: 280px; top: 290px; font-size: 88px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.title b { color: var(--gold); }
-.badge { display: inline-block; padding: 4px 22px; border-radius: 24px; font-size: 44px; font-weight: 800; color: #0c1519; vertical-align: 14px; }
+.title  { position: absolute; left: 90px; right: 90px; top: 290px; font-size: 90px; font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+.badge { display: inline-block; padding: 6px 22px; border-radius: 24px; font-size: 32px; font-weight: 800; color: #0c1519; }
 .fine { position: absolute; left: 90px; right: 90px; top: 1290px; font-size: 26px; color: var(--muted); font-weight: 600; }
-.info { position: absolute; left: 70px; right: 70px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
+
+.cmp { position: absolute; left: 70px; right: 70px; top: 470px; height: 330px; display: flex; align-items: center; gap: 20px; }
+.cmp .bx { flex: 1; height: 100%; border-radius: 30px; background: var(--panel); border: 2px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cmp .bx.now { border-color: var(--gold); background: rgba(242,193,78,.10); }
+.cmp .bx small { font-size: 32px; font-weight: 700; color: var(--muted); }
+.cmp .bx b { font-size: 84px; font-weight: 800; letter-spacing: -.03em; margin-top: 6px; }
+.cmp .bx.now b { color: var(--gold); }
+.cmp .bx em { font-style: normal; font-size: 30px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+.cmp .ar { font-size: 64px; font-weight: 800; color: var(--gold); }
+.delta { position: absolute; left: 0; right: 0; top: 830px; text-align: center; }
+.delta span { display: inline-block; padding: 12px 36px; border-radius: 40px; background: var(--up); color: #fff; font-size: 52px; font-weight: 800; }
+.delta span.flat { background: var(--line); color: var(--ink); }
+.info { position: absolute; left: 70px; right: 70px; top: 960px; height: 150px; border-radius: 28px; background: var(--hill-soft); border: 2px solid var(--hill); display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
 .info span { font-size: 38px; font-weight: 800; }
 .info b { font-size: 54px; font-weight: 800; color: var(--hill); }
-.info b small { font-size: 30px; color: var(--muted); margin-left: 10px; }
-
-#s4 .big { position: absolute; left: 70px; right: 70px; top: 470px; height: 250px; border-radius: 30px; background: rgba(143,168,255,.12); border: 2px solid var(--pru); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-#s4 .big small { font-size: 32px; color: var(--muted); font-weight: 700; }
-#s4 .big b { font-size: 110px; font-weight: 800; color: var(--pru); letter-spacing: -.02em; }
-#s4 .big b small { font-size: 44px; color: var(--ink); }
-#s4 .wch { position: absolute; left: 110px; right: 110px; top: 790px; height: 360px; display: flex; align-items: flex-end; gap: 26px; }
-#s4 .wc { flex: 1; display: flex; flex-direction: column; align-items: center; }
-#s4 .wc .b { width: 100%; border-radius: 12px; background: rgba(143,168,255,.45); transform-origin: bottom center; }
-#s4 .wc.hi .b { background: var(--pru); }
-#s4 .wc .n { font-size: 32px; font-weight: 800; margin-bottom: 6px; }
-#s4 .wc.hi .n { color: var(--pru); }
-#s4 .wc .m { margin-top: 10px; font-size: 28px; font-weight: 700; color: var(--muted); }
-
+.info b small { font-size: 32px; color: var(--muted); margin-left: 10px; }
+#s4 .cmp { top: 530px; } #s4 .delta { top: 890px; } #s4 .info { top: 1020px; }
   </style>
   <div id="s4" data-composition-id="s4" data-width="1080" data-height="1920">
 
-    <div class="kicker" id="s4-k">월세 · 보증금 3천 기준</div>
-    <div class="title" id="s4-t"><span class="badge" style="background:var(--pru)">월세</span> <b>28건</b></div>
-    <div class="big" id="s4-big"><small>보증금 / 월세 (만 원)</small><b>3,000 <small>/</small> 150</b></div>
-    <div class="wch"><div class="wc" id="s4-w0"><div class="n">4</div><div class="b" style="height:102px"></div><div class="m">6월</div></div><div class="wc" id="s4-w1"><div class="n">1</div><div class="b" style="height:26px"></div><div class="m">7월</div></div><div class="wc" id="s4-w2"><div class="n">5</div><div class="b" style="height:128px"></div><div class="m">8월</div></div><div class="wc" id="s4-w3"><div class="n">5</div><div class="b" style="height:128px"></div><div class="m">9월</div></div><div class="wc hi" id="s4-w4"><div class="n">9</div><div class="b" style="height:230px"></div><div class="m">10월</div></div><div class="wc" id="s4-w5"><div class="n">4</div><div class="b" style="height:102px"></div><div class="m">11월</div></div></div>
-    <div class="fine" style="top:1180px">월세 금액: 보증금 3,000만 원 신규 계약 7건 (145~155만 원) 중간값</div>
+    <div class="kicker" id="s4-k">월세 · 거래 건수</div>
+    <div class="title" id="s4-t" style="right:280px;font-size:84px"><span class="badge" style="background:var(--pru);font-size:44px;vertical-align:14px">월세</span> 제일 많이<br/>늘었어요</div>
+    <div class="cmp" id="s4-cmp"><div class="bx" id="s4-a"><small>6~8월</small><b>10건</b><em>전체 월세</em></div><div class="ar">→</div><div class="bx now" id="s4-b"><small>9~11월</small><b>18건</b><em>전체 월세</em></div></div>
+    <div class="delta" id="s4-d"><span>▲ 8건</span></div>
+    <div class="info" id="s4-i"><span>보증금 3천 기준 월세</span><b>145 → 150<small>만 원</small></b></div>
+    <div class="fine">월세 금액은 보증금 3,000만 원 신규 계약 중간값 (2건 → 5건)</div>
 
   </div>
   <script>
@@ -51,13 +51,10 @@
 
       tl.fromTo(q('#s4-k'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.0);
       tl.fromTo(q('#s4-t'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 0.1);
-      tl.fromTo(q('#s4-big'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)' }, 1.56);
-      tl.fromTo(q('#s4-w0 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 3.82);
-      tl.fromTo(q('#s4-w1 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 3.90);
-      tl.fromTo(q('#s4-w2 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 3.98);
-      tl.fromTo(q('#s4-w3 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 4.06);
-      tl.fromTo(q('#s4-w4 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 4.14);
-      tl.fromTo(q('#s4-w5 .b'), { scaleY: 0 }, { scaleY: 1, duration: 0.4, ease: 'power3.out' }, 4.22);
+      tl.fromTo(q('#s4-a'), { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, 0.3);
+      tl.fromTo(q('#s4-b'), { opacity: 0, x: 40 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out' }, 1.6600000000000001);
+      tl.fromTo(q('#s4-d'), { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: 'back.out(1.8)' }, 2.56);
+      tl.fromTo(q('#s4-i'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power3.out' }, 4.82);
 
       window.__timelines["s4"] = tl;
     })();
