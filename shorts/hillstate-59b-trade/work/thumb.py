@@ -59,9 +59,11 @@ stroke_text(d, (W / 2, 610), "오르는 중?", F("Black", 170), "#FF7A6B")
 stroke_text(d, (W / 2, 800), "내리는 중?", F("Black", 170), "#8FD3FF")
 d.text((W / 2, 1050), "6개월 101건 · 앞뒤 3개월 비교", font=F("Bold", 40), fill="#cfd8da", anchor="ma")
 stats(d, 1140)
-for i in range(3):  # 가격·건수 부분만 살짝 블러
+AFTER = ["5억 ▲", "3.5억 ▲", "18건 ▲"]
+for i, t in enumerate(AFTER):  # 화살표 뒤(최근 3개월) 값만 살짝 블러
     yy = 1140 + i * 118
-    box = (290, yy + 8, 962, yy + 92)
+    x0 = 940 - d.textlength(t, font=F("ExtraBold", 52)) - 12
+    box = (int(x0), yy + 8, 962, yy + 92)
     im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(7)), box[:2])
 d = ImageDraw.Draw(im)
 logo(im, 1530)
