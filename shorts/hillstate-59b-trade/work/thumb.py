@@ -19,9 +19,9 @@ def bg(name, dark=0.55):
 def stroke_text(d, xy, t, font, fill, sw=14, anchor="ma"):
     d.text(xy, t, font=font, fill=fill, stroke_width=sw, stroke_fill="black", anchor=anchor)
 
-def chip(d, cy, t, font, fg, bgc):
-    w = d.textlength(t, font=font) + 70; d.rounded_rectangle(((W - w) / 2, cy, (W + w) / 2, cy + 84), 42, fill=bgc)
-    d.text((W / 2, cy + 42), t, font=font, fill=fg, anchor="mm")
+def chip(d, cy, t, font, fg, bgc, h=84):
+    w = d.textlength(t, font=font) + h * 0.85; d.rounded_rectangle(((W - w) / 2, cy, (W + w) / 2, cy + h), h // 2, fill=bgc)
+    d.text((W / 2, cy + h / 2), t, font=font, fill=fg, anchor="mm")
 
 def logo(im, y):
     lg = Image.open(IMG / "logo.png").convert("RGBA"); s = 200 / lg.width; lg = lg.resize((200, round(lg.height * s)))
@@ -53,12 +53,17 @@ im.save(R / "thumb_A.jpg", quality=92)
 
 # B: 오르는 중? 내리는 중?
 im = bg("p13.jpg", 0.5); d = ImageDraw.Draw(im)
-chip(d, 300, "힐스테이트운정 59B", F("Bold", 46), "white", "#12A383")
+chip(d, 262, "힐스테이트운정 59B", F("ExtraBold", 72), "white", "#12A383", h=124)
 stroke_text(d, (W / 2, 430), "25평 실거래", F("Black", 140), "white")
 stroke_text(d, (W / 2, 610), "오르는 중?", F("Black", 170), "#FF7A6B")
 stroke_text(d, (W / 2, 800), "내리는 중?", F("Black", 170), "#8FD3FF")
 d.text((W / 2, 1050), "6개월 101건 · 앞뒤 3개월 비교", font=F("Bold", 40), fill="#cfd8da", anchor="ma")
 stats(d, 1140)
+for i in range(3):  # 가격·건수 부분만 살짝 블러
+    yy = 1140 + i * 118
+    box = (290, yy + 8, 962, yy + 92)
+    im.paste(im.crop(box).filter(ImageFilter.GaussianBlur(7)), box[:2])
+d = ImageDraw.Draw(im)
 logo(im, 1530)
 note(d)
 im.save(R / "thumb_B.jpg", quality=92)
