@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "tools/chrome-devtools-mcp.sh"
+      ],
+      "env": {}
+    }
+  }
+}
