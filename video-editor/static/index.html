@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 편집기</title>
+<style>
+  :root {
+    --bg: #f4f2ee; --card: #ffffff; --ink: #1d1b18; --sub: #6b665e; --line: #e3dfd7;
+    --accent: #1f5eff; --accent-ink: #fff;
+    --silence: #9aa0a6; --retake: #e5484d; --stutter: #f08c00; --filler: #d4b106;
+    --speech: #cfdcff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  header { display: flex; align-items: center; gap: 24px; padding: 18px 28px;
+    border-bottom: 1px solid var(--line); background: var(--card); }
+  header h1 { font-size: 19px; margin: 0; letter-spacing: -0.3px; }
+  .steps { display: flex; gap: 8px; font-size: 13px; color: var(--sub); }
+  .steps span { padding: 4px 12px; border-radius: 99px; border: 1px solid var(--line); }
+  .steps span.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  main { max-width: 1180px; margin: 24px auto; padding: 0 20px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px; margin-bottom: 18px; }
+  .hidden { display: none !important; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .muted { color: var(--sub); font-size: 13px; }
+
+  #drop { border: 2px dashed #bdb7ab; border-radius: 16px; padding: 70px 20px;
+    text-align: center; cursor: pointer; transition: .15s; background: #fbfaf8; }
+  #drop.over { border-color: var(--accent); background: #eef3ff; }
+  #drop .big { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .opts { display: flex; gap: 22px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .opts label { font-size: 13px; color: var(--sub); }
+  select, input[type=number] { font: inherit; padding: 5px 8px; border: 1px solid var(--line);
+    border-radius: 8px; background: #fff; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 10px;
+    padding: 8px 14px; cursor: pointer; }
+  button:hover { border-color: #a9a294; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    font-weight: 700; padding: 12px 22px; font-size: 16px; }
+  button.primary:disabled { opacity: .5; cursor: default; }
+
+  .bar { height: 10px; background: #ece8e1; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+  .review { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+  video { width: 100%; background: #000; border-radius: 10px; max-height: 420px; }
+  .summary { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin: 10px 0 0; }
+  .summary b { font-size: 22px; }
+
+  .tl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fbfaf8; }
+  canvas#tl { display: block; cursor: pointer; }
+  .tl-tools { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px;
+    gap: 12px; flex-wrap: wrap; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 4px 10px;
+    border-radius: 99px; border: 1px solid var(--line); background: #fff; cursor: pointer; user-select: none; }
+  .chip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .chip.off { opacity: .45; text-decoration: line-through; }
+
+  #cutlist { max-height: 470px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .row { display: grid; grid-template-columns: 26px 92px 78px 1fr; gap: 8px; align-items: center;
+    padding: 7px 10px; border-bottom: 1px solid #f0ede7; font-size: 13.5px; cursor: pointer; }
+  .row:hover { background: #f8f6f2; }
+  .row.sel { background: #eef3ff; }
+  .row.off .txt, .row.off .time { opacity: .45; text-decoration: line-through; }
+  .tag { font-size: 12px; padding: 1px 8px; border-radius: 99px; color: #fff; text-align: center; }
+  .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sub); }
+  .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; align-items: center; }
+
+  .shorts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 14px; }
+  .sc { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+  .sc.off { opacity: .5; }
+  .sc h3 { font-size: 15px; margin: 6px 0 8px; line-height: 1.4; }
+  .sc ul { margin: 8px 0; padding-left: 18px; font-size: 13.5px; }
+  .sc .range { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-top: 8px; flex-wrap: wrap; }
+  .sc input[type=number] { width: 76px; }
+  .badge { display: inline-block; background: var(--ink); color: #fff; font-size: 12px;
+    border-radius: 99px; padding: 2px 10px; }
+  .done-grid { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+  .done-grid video { width: 200px; height: 356px; object-fit: cover; }
+  .path { font-family: Consolas, monospace; font-size: 13px; background: #f4f2ee; padding: 6px 10px;
+    border-radius: 8px; word-break: break-all; }
+  .err { color: #b42318; white-space: pre-wrap; font-size: 13px; }
+  @media (max-width: 900px) { .review, .shorts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>영상 편집기</h1>
+  <div class="steps"><span id="st1" class="on">1단계 · 컷 편집</span><span id="st2">2단계 · 쇼츠</span></div>
+</header>
+<main>
+
+  <!-- 처음 화면 -->
+  <section id="v-drop" class="card">
+    <div id="drop">
+      <div class="big">영상 파일을 여기에 끌어다 놓으세요</div>
+      <div class="muted">또는 눌러서 파일 고르기 · 원본은 그대로 두고 복사본으로 작업해요</div>
+      <input id="file" type="file" accept="video/*,audio/*" class="hidden">
+    </div>
+    <div class="opts">
+      <label>받아쓰기 정확도
+        <select id="model">
+          <option value="small">빠르게</option>
+          <option value="medium" selected>보통 (추천)</option>
+          <option value="large-v3">가장 정확하게 (느림)</option>
+        </select>
+      </label>
+      <label>이만큼 조용하면 자르기
+        <select id="silence">
+          <option value="0.4">0.4초 (빡빡하게)</option>
+          <option value="0.6" selected>0.6초 (보통)</option>
+          <option value="1.0">1초 (여유 있게)</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
+  <!-- 진행 중 -->
+  <section id="v-busy" class="card hidden">
+    <h2 id="busy-title">작업 중</h2>
+    <div id="busy-msg" class="muted"></div>
+    <div class="bar"><div id="busy-bar"></div></div>
+    <p class="muted" style="margin-top:14px">받아쓰기는 컴퓨터 안에서 하기 때문에 영상 길이만큼, 또는 그보다 오래 걸릴 수 있어요. 이 창을 닫지 말아 주세요.</p>
+  </section>
+
+  <!-- 1단계 확인 -->
+  <section id="v-review" class="hidden">
+    <div class="card">
+      <div class="review">
+        <div>
+          <video id="pv" controls preload="auto"></video>
+          <label class="muted" style="display:block;margin-top:8px">
+            <input type="checkbox" id="skipcuts" checked> 잘린 모습으로 미리 보기 (자를 곳은 건너뛰고 재생)
+          </label>
+          <div class="summary">
+            <span class="muted">원본</span><b id="sum-orig">0:00</b>
+            <span class="muted">→ 완성본</span><b id="sum-final">0:00</b>
+            <span class="muted" id="sum-diff"></span>
+          </div>
+        </div>
+        <div>
+          <h2>자를 곳 목록</h2>
+          <div class="muted" style="margin-bottom:8px">체크를 풀면 그 부분은 자르지 않고 남겨요. 줄을 누르면 그 부분을 들어 볼 수 있어요.</div>
+          <div id="cutlist"></div>
+        </div>
+      </div>
+      <div class="tl-tools">
+        <div class="legend" id="legend"></div>
+        <label class="muted">확대 <input type="range" id="zoom" min="1" max="12" value="1" step="0.5"></label>
+      </div>
+      <div class="tl-wrap" id="tlwrap"><canvas id="tl" height="96"></canvas></div>
+      <div class="actions">
+        <span class="muted">확인을 누르면 바탕화면 '완성본' 폴더에 저장해요</span>
+        <button class="primary" id="btn-render">확인 — 완성본 만들기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2단계 확인 -->
+  <section id="v-shorts" class="hidden">
+    <div class="card">
+      <h2>완성본을 저장했어요</h2>
+      <div class="path" id="final-path"></div>
+      <div style="margin-top:10px"><button data-open="final">완성본 폴더 열기</button></div>
+    </div>
+    <div class="card">
+      <h2>쇼츠로 쓰기 좋은 구간</h2>
+      <div class="muted">구간을 미리 보고, 필요하면 시작·끝 시간을 고친 뒤 '쇼츠 만들기'를 눌러 주세요. 세로(9:16)로 자르고 자막을 입혀 바탕화면 '쇼츠' 폴더에 저장해요.</div>
+      <video id="fv" controls preload="auto" style="margin-top:14px;max-height:360px"></video>
+      <div class="shorts" id="shortcards"></div>
+      <div class="actions"><button class="primary" id="btn-shorts">쇼츠 만들기</button></div>
+    </div>
+  </section>
+
+  <!-- 끝 -->
+  <section id="v-done" class="card hidden">
+    <h2>모두 끝났어요!</h2>
+    <div id="done-msg" class="muted"></div>
+    <div class="done-grid" id="done-grid"></div>
+    <div class="actions" style="justify-content:flex-start">
+      <button data-open="final">완성본 폴더 열기</button>
+      <button data-open="shorts">쇼츠 폴더 열기</button>
+      <button id="btn-new">다른 영상 편집하기</button>
+    </div>
+  </section>
+
+  <section id="v-error" class="card hidden">
+    <h2>문제가 생겼어요</h2>
+    <div class="err" id="err"></div>
+    <div class="actions" style="justify-content:flex-start"><button onclick="location.reload()">처음으로</button></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const COLORS = {silence: "var(--silence)", retake: "var(--retake)", stutter: "var(--stutter)", filler: "var(--filler)"};
+const LABELS = {silence: "소리 없음", retake: "다시 말함", stutter: "말 더듬음", filler: "머뭇거림"};
+let job = null, cuts = [], duration = 0, selected = -1, pollTimer = null, shortsData = [];
+let rangeEnd = null;
+
+function fmt(t) {
+  t = Math.max(0, t);
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+}
+function fmtShort(t) { const m = Math.floor(t / 60), s = Math.round(t - m * 60); return m + ":" + String(s).padStart(2, "0"); }
+function cssColor(v) { return getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim(); }
+function show(id) {
+  for (const v of ["v-drop", "v-busy", "v-review", "v-shorts", "v-done", "v-error"]) $("#" + v).classList.toggle("hidden", v !== id);
+  const step2 = ["v-shorts", "v-done"].includes(id) || (id === "v-busy" && job && job.stage && job.stage.startsWith("shorts"));
+  $("#st1").classList.toggle("on", !step2); $("#st2").classList.toggle("on", step2);
+}
+
+// ---------- 파일 넣기 ----------
+const drop = $("#drop");
+drop.onclick = () => $("#file").click();
+$("#file").onchange = e => e.target.files[0] && upload(e.target.files[0]);
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+document.addEventListener("drop", e => {
+  if ($("#v-drop").classList.contains("hidden")) return;
+  const f = e.dataTransfer.files[0];
+  if (f) upload(f);
+});
+
+function upload(file) {
+  show("v-busy");
+  $("#busy-title").textContent = "작업용 복사본 만드는 중";
+  const q = new URLSearchParams({name: file.name, model: $("#model").value, silence: $("#silence").value});
+  const xhr = new XMLHttpRequest();
+  xhr.open("PUT", "/api/upload?" + q);
+  xhr.upload.onprogress = e => { if (e.lengthComputable) setBusy("복사 중 " + Math.round(e.loaded / e.total * 100) + "%", e.loaded / e.total); };
+  xhr.onload = () => {
+    if (xhr.status !== 200) return showError("파일을 받지 못했어요 (" + xhr.status + ")");
+    job = {id: JSON.parse(xhr.responseText).id};
+    poll();
+  };
+  xhr.onerror = () => showError("앱과 연결이 끊겼어요. 검은 창(서버)이 켜져 있는지 확인해 주세요.");
+  xhr.send(file);
+}
+function setBusy(msg, p) { $("#busy-msg").textContent = msg; $("#busy-bar").style.width = (p * 100).toFixed(1) + "%"; }
+function showError(msg) { clearTimeout(pollTimer); $("#err").textContent = msg; show("v-error"); }
+
+// ---------- 상태 확인 ----------
+let lastStage = null;
+async function poll() {
+  clearTimeout(pollTimer);
+  let st;
+  try { st = await (await fetch("/api/job/" + job.id)).json(); }
+  catch (e) { pollTimer = setTimeout(poll, 1500); return; }
+  job = st;
+  const busyTitles = {analyzing: "1단계 · 자를 곳 찾는 중", rendering: "1단계 · 완성본 만드는 중",
+    shorts_analyzing: "2단계 · 쇼츠 구간 고르는 중", shorts_rendering: "2단계 · 쇼츠 만드는 중"};
+  if (st.stage === "error") return showError(st.error || "알 수 없는 오류");
+  if (busyTitles[st.stage]) {
+    show("v-busy"); $("#busy-title").textContent = busyTitles[st.stage]; setBusy(st.message, st.progress);
+  } else if (st.stage !== lastStage) {
+    if (st.stage === "review") enterReview(st);
+    if (st.stage === "shorts_review") enterShorts(st);
+    if (st.stage === "done") enterDone(st);
+  }
+  lastStage = st.stage;
+  if (!["review", "shorts_review", "done"].includes(st.stage)) pollTimer = setTimeout(poll, 700);
+}
+
+// ---------- 1단계 확인 화면 ----------
+function enterReview(st) {
+  cuts = st.cuts; duration = st.duration; transcript = st.transcript || [];
+  show("v-review");
+  const pv = $("#pv");
+  if (st.preview) pv.src = "/media/" + st.id + "/preview";
+  renderLegend(); renderList(); drawTimeline(); updateSummary();
+}
+let transcript = [];
+let typeOff = {};
+function renderLegend() {
+  const counts = {};
+  cuts.forEach(c => counts[c.type] = (counts[c.type] || 0) + 1);
+  $("#legend").innerHTML = "";
+  for (const t of Object.keys(LABELS)) {
+    if (!counts[t]) continue;
+    const el = document.createElement("span");
+    el.className = "chip" + (typeOff[t] ? " off" : "");
+    el.innerHTML = `<i style="background:${COLORS[t]}"></i>${LABELS[t]} ${counts[t]}곳`;
+    el.title = "눌러서 이 종류를 모두 켜거나 끄기";
+    el.onclick = () => {
+      typeOff[t] = !typeOff[t];
+      cuts.forEach(c => { if (c.type === t) c.enabled = !typeOff[t]; });
+      renderLegend(); renderList(); drawTimeline(); updateSummary();
+    };
+    $("#legend").appendChild(el);
+  }
+  if (!cuts.length) $("#legend").innerHTML = '<span class="muted">자를 곳을 찾지 못했어요. 확인을 누르면 그대로 저장해요.</span>';
+}
+function renderList() {
+  const box = $("#cutlist");
+  box.innerHTML = "";
+  cuts.forEach((c, i) => {
+    const r = document.createElement("div");
+    r.className = "row" + (c.enabled ? "" : " off") + (i === selected ? " sel" : "");
+    r.innerHTML = `<input type="checkbox" ${c.enabled ? "checked" : ""}>
+      <span class="time">${fmt(c.start)}</span>
+      <span class="tag" style="background:${COLORS[c.type]}">${LABELS[c.type]}</span>
+      <span class="txt">${c.text ? escapeHtml(c.text) : (c.end - c.start).toFixed(1) + "초"}</span>`;
+    r.querySelector("input").onclick = e => { e.stopPropagation(); c.enabled = e.target.checked; renderList(); drawTimeline(); updateSummary(); };
+    r.onclick = () => selectCut(i, true);
+    box.appendChild(r);
+  });
+}
+function escapeHtml(s) { return s.replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch])); }
+function selectCut(i, play) {
+  selected = i;
+  [...$("#cutlist").children].forEach((r, k) => r.classList.toggle("sel", k === i));
+  const c = cuts[i];
+  const pv = $("#pv");
+  if (play && pv.src) {
+    // 자를 곳 앞뒤를 들어 볼 수 있게, 미리 보기 건너뛰기를 잠깐 멈추고 재생
+    previewing = {start: c.start, end: c.end};
+    pv.currentTime = Math.max(0, c.start - 1.0);
+    rangeEnd = c.end + 1.0;
+    pv.play();
+  }
+  drawTimeline();
+}
+let previewing = null;
+function mergedCuts() {
+  const spans = cuts.filter(c => c.enabled).map(c => [c.start, c.end]).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [s, e] of spans) {
+    if (out.length && s <= out[out.length - 1][1] + 0.02) out[out.length - 1][1] = Math.max(out[out.length - 1][1], e);
+    else out.push([s, e]);
+  }
+  return out;
+}
+function updateSummary() {
+  const removed = mergedCuts().reduce((a, [s, e]) => a + (Math.min(e, duration) - Math.max(0, s)), 0);
+  $("#sum-orig").textContent = fmtShort(duration);
+  $("#sum-final").textContent = fmtShort(duration - removed);
+  $("#sum-diff").textContent = `(${fmtShort(removed)} 줄어듦, ${cuts.filter(c => c.enabled).length}곳 자름)`;
+}
+function drawTimeline() {
+  const cv = $("#tl"), wrap = $("#tlwrap");
+  const W = Math.max(wrap.clientWidth - 2, 300) * parseFloat($("#zoom").value);
+  const dpr = window.devicePixelRatio || 1;
+  cv.style.width = W + "px"; cv.width = W * dpr; cv.height = 96 * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const x = t => t / duration * W;
+  g.fillStyle = "#fbfaf8"; g.fillRect(0, 0, W, 96);
+  // 눈금
+  g.fillStyle = "#8a847a"; g.font = "11px sans-serif";
+  const step = niceStep(duration / (W / 80));
+  for (let t = 0; t <= duration; t += step) { g.fillRect(x(t), 0, 1, 6); g.fillText(fmtShort(t), x(t) + 3, 14); }
+  // 말소리 구간
+  g.fillStyle = cssColor("var(--speech)");
+  for (const s of transcript) g.fillRect(x(s.start), 30, Math.max(1, x(s.end) - x(s.start)), 34);
+  // 자를 곳
+  cuts.forEach((c, i) => {
+    const col = cssColor(COLORS[c.type]);
+    const X = x(c.start), Wd = Math.max(2, x(c.end) - X);
+    if (c.enabled) { g.globalAlpha = .85; g.fillStyle = col; g.fillRect(X, 22, Wd, 50); g.globalAlpha = 1; }
+    else { g.strokeStyle = col; g.setLineDash([3, 3]); g.strokeRect(X + .5, 22.5, Wd - 1, 49); g.setLineDash([]); }
+    if (i === selected) { g.strokeStyle = "#1d1b18"; g.lineWidth = 2; g.strokeRect(X - 1, 20, Wd + 2, 54); g.lineWidth = 1; }
+  });
+  // 재생 위치
+  const t = $("#pv").currentTime || 0;
+  g.fillStyle = "#1f5eff"; g.fillRect(x(t) - 1, 16, 2, 74);
+  g.fillStyle = "#6b665e"; g.fillText("파란 막대: 말소리 · 색칠된 칸: 자를 곳 (점선: 자르지 않음)", 6, 90);
+}
+function niceStep(raw) { for (const s of [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200]) if (s >= raw) return s; return 1800; }
+$("#zoom").oninput = drawTimeline;
+window.addEventListener("resize", () => { if (!$("#v-review").classList.contains("hidden")) drawTimeline(); });
+$("#tl").onclick = e => {
+  const r = e.target.getBoundingClientRect();
+  const t = (e.clientX - r.left) / r.width * duration;
+  const hit = cuts.findIndex(c => t >= c.start - 0.05 && t <= c.end + 0.05);
+  if (hit >= 0) { selectCut(hit, true); $("#cutlist").children[hit].scrollIntoView({block: "nearest"}); }
+  else { previewing = null; rangeEnd = null; $("#pv").currentTime = t; }
+};
+$("#pv").addEventListener("timeupdate", () => {
+  const pv = $("#pv"), t = pv.currentTime;
+  if (rangeEnd !== null && t >= rangeEnd) { pv.pause(); rangeEnd = null; previewing = null; }
+  else if ($("#skipcuts").checked && !pv.paused && !previewing) {
+    for (const [s, e] of mergedCuts()) if (t >= s && t < e - 0.05) { pv.currentTime = e; break; }
+  }
+  drawTimeline();
+});
+$("#pv").addEventListener("seeked", drawTimeline);
+
+$("#btn-render").onclick = async () => {
+  $("#btn-render").disabled = true;
+  $("#pv").pause();
+  const res = await fetch("/api/job/" + job.id + "/render", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({enabled: cuts.filter(c => c.enabled).map(c => c.id)})});
+  $("#btn-render").disabled = false;
+  if (!res.ok) return showError((await res.json()).error);
+  lastStage = null; poll();
+};
+
+// ---------- 2단계 쇼츠 화면 ----------
+function enterShorts(st) {
+  show("v-shorts");
+  $("#final-path").textContent = st.final_path;
+  const fv = $("#fv");
+  fv.src = "/media/" + st.id + "/final";
+  shortsData = st.shorts.map(s => ({...s}));
+  const box = $("#shortcards");
+  box.innerHTML = "";
+  shortsData.forEach((s, i) => {
+    const el = document.createElement("div");
+    el.className = "sc";
+    el.innerHTML = `<label><input type="checkbox" checked> <span class="badge">쇼츠 ${i + 1}</span></label>
+      <h3>“${escapeHtml(s.title)}”</h3>
+      <div class="muted">${fmtShort(s.start)} ~ ${fmtShort(s.end)} · <span class="len">${Math.round(s.end - s.start)}초</span></div>
+      <ul>${s.reasons.map(r => "<li>" + escapeHtml(r) + "</li>").join("")}</ul>
+      <div class="range">시작 <input type="number" step="0.5" class="s" value="${s.start}"> 초
+        끝 <input type="number" step="0.5" class="e" value="${s.end}"> 초</div>
+      <div style="margin-top:10px"><button class="play">▶ 이 구간 보기</button></div>`;
+    el.querySelector("input[type=checkbox]").onchange = e => { s.enabled = e.target.checked; el.classList.toggle("off", !s.enabled); };
+    const upd = () => {
+      s.start = parseFloat(el.querySelector(".s").value) || 0;
+      s.end = parseFloat(el.querySelector(".e").value) || 0;
+      const len = s.end - s.start;
+      el.querySelector(".len").textContent = Math.round(len) + "초" + (len < 30 || len > 60 ? " (30~60초를 벗어났어요)" : "");
+    };
+    el.querySelector(".s").oninput = upd; el.querySelector(".e").oninput = upd;
+    el.querySelector(".play").onclick = () => { fv.currentTime = s.start; shortEnd = s.end; fv.play(); };
+    box.appendChild(el);
+  });
+}
+let shortEnd = null;
+$("#fv").addEventListener("timeupdate", () => { const fv = $("#fv"); if (shortEnd !== null && fv.currentTime >= shortEnd) { fv.pause(); shortEnd = null; } });
+$("#btn-shorts").onclick = async () => {
+  const chosen = shortsData.filter(s => s.enabled && s.end > s.start);
+  if (!chosen.length) return alert("만들 쇼츠를 하나 이상 골라 주세요.");
+  $("#fv").pause();
+  $("#btn-shorts").disabled = true;
+  const res = await fetch("/api/job/" + job.id + "/shorts", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({shorts: chosen})});
+  $("#btn-shorts").disabled = false;
+  if (!res.ok) return alert((await res.json()).error);
+  lastStage = null; poll();
+};
+
+// ---------- 끝 ----------
+function enterDone(st) {
+  show("v-done");
+  const n = (st.short_paths || []).length;
+  $("#done-msg").innerHTML = `완성본: <span class="path">${escapeHtml(st.final_path || "")}</span><br><br>` +
+    (n ? `쇼츠 ${n}개를 바탕화면 '쇼츠' 폴더에 저장했어요.` : escapeHtml(st.message || ""));
+  const g = $("#done-grid"); g.innerHTML = "";
+  (st.short_paths || []).forEach((p, i) => {
+    const v = document.createElement("video");
+    v.controls = true; v.src = "/media/" + st.id + "/short" + i; v.preload = "metadata";
+    g.appendChild(v);
+  });
+}
+document.addEventListener("click", e => {
+  const w = e.target.dataset && e.target.dataset.open;
+  if (w) fetch("/api/open/" + w, {method: "POST"});
+});
+$("#btn-new").onclick = () => location.reload();
+</script>
+</body>
+</html>
