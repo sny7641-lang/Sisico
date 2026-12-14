@@ -7,10 +7,16 @@
 를 만들고, 첫 장면에 쓸 숫자(최근 3개월 평균 - 그 전 3개월 평균)를 계산해
 scenes.json 초안까지 써 준다. 이미 scenes.json 이 있으면 scenes.draft.json 으로 쓴다.
 
-사용: python deal_card.py 매매_25_30_34평.txt 프로젝트폴더 --size 34 [--complex 산내마을9단지]
-      [--types 113A,113B,114C] [--today 2026-12-14] [--font 경로] [--bold-font 경로]
+입력은 둘 중 하나:
+  - 호갱노노 수집 txt (hogangnono-collect 결과, 타입까지 나옴)
+  - fetch : 호갱노노 공개 월별 실거래(로그인 불필요)를 바로 받아 씀. 타입은 안 나오고,
+            호갱노노가 '저층'으로 표시한 거래는 표에는 넣되 평균에서는 뺀다.
+
+사용: python deal_card.py fetch 프로젝트폴더 --size 34 [--apt aPW60]
+      python deal_card.py 매매_25_30_34평.txt 프로젝트폴더 --size 34
+      [--complex 산내마을9단지] [--types 113A,113B,114C] [--today 2026-12-14] [--font 경로] [--bold-font 경로]
 """
-import argparse, datetime as dt, json, re, sys
+import argparse, datetime as dt, json, re, sys, urllib.request
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -19,6 +25,7 @@ BG = (17, 20, 24)
 ACCENT = (179, 32, 42)
 UP, DOWN = (230, 80, 80), (80, 150, 240)
 
+AREA_NO = {25: 0, 30: 5, 34: 7}  # 호갱노노 평형 번호 (산내마을9단지)
 DEFAULT_TYPES = {  # 힐스테이트운정 산내마을9단지
     25: ["85A", "85B"],
     30: ["98B", "98C", "99A"],
@@ -98,6 +105,32 @@ def read_deals(path):
     return deals
 
 
+def fetch_monthly(apt, size, save_to):
+    """호갱노노 공개 월별 실거래 (로그인 불필요). 원본 JSON 도 저장해 둔다."""
+    if size not in AREA_NO:
+        sys.exit("--size 는 25, 30, 34 중 하나 (다른 단지는 AREA_NO 수정)")
+    url = f"https://hogangnono.com/api/v2/apts/{apt}/monthly-reports?tradeType=0&areaNo={AREA_NO[size]}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0",
+                                               "Referer": f"https://hogangnono.com/apt/{apt}"})
+    raw = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+    Path(save_to).write_text(raw, encoding="utf-8")
+    return read_monthly(save_to)
+
+
+def read_monthly(path):
+    rep = json.loads(Path(path).read_text(encoding="utf-8"))["data"]["shortTermReport"]
+    deals = []
+    for m in rep:
+        # 월 시작이 UTC 로 적혀 있음 (예: 2026-10-31T15:00Z = 한국 11월 1일)
+        mon = dt.datetime.fromisoformat(m["date"].replace("Z", "+00:00")) + dt.timedelta(hours=9)
+        for t in m.get("trades", []):
+            low = bool(t.get("isLowerFloor"))
+            deals.append({"date": dt.date(mon.year, mon.month, t["day"]), "type": "",
+                          "price": t["price"], "floor": f"{t['floor']}층",
+                          "tags": ["저층"] if low else [], "low": low})
+    return deals
+
+
 def months_back(d, n):
     y, m = d.year, d.month - n
     while m <= 0:
@@ -140,14 +173,17 @@ def draw_chart(deals, today, title, sub, fonts, out):
                fill=(150, 155, 165), anchor="ma")
     # 월평균 선
     monthly = {}
-    for p in pts:
+    for p in [q for q in pts if not q.get("low")]:
         monthly.setdefault((p["date"].year, p["date"].month), []).append(p["price"])
     line = [(X(dt.date(y, m, 15)), Y(sum(v) / len(v))) for (y, m), v in sorted(monthly.items())]
     if len(line) > 1:
         d.line(line, fill=(255, 200, 80), width=6, joint="curve")
     for p in pts:
         cx, cy = X(p["date"]), Y(p["price"])
-        d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill="white", outline=BG, width=3)
+        if p.get("low"):
+            d.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], outline=(150, 155, 165), width=3)
+        else:
+            d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill="white", outline=BG, width=3)
     last = max(pts, key=lambda p: p["date"])
     cx, cy = X(last["date"]), Y(last["price"])
     d.ellipse([cx - 18, cy - 18, cx + 18, cy + 18], outline=ACCENT, width=6)
@@ -158,7 +194,8 @@ def draw_chart(deals, today, title, sub, fonts, out):
     ly = cy - 80 if cy - 80 > y0 else cy + 30
     d.rounded_rectangle([lx - tw / 2 - 16, ly - 6, lx + tw / 2 + 16, ly + 50], 10, fill=ACCENT)
     d.text((lx, ly), lab, font=f_l, fill="white", anchor="ma")
-    d.text((W - 60, y1 + 70), "● 거래  ━ 월평균", font=f_ax, fill=(150, 155, 165), anchor="ra")
+    legend = "● 거래  ○ 저층  ━ 월평균(저층 제외)" if any(p.get("low") for p in pts) else "● 거래  ━ 월평균"
+    d.text((W - 60, y1 + 70), legend, font=f_ax, fill=(150, 155, 165), anchor="ra")
     img.save(out)
 
 
@@ -167,7 +204,10 @@ def draw_table(deals, title, sub, fonts, out, n=6):
     reg, bold = fonts
     f_h = ImageFont.truetype(reg, 32)
     f_r = ImageFont.truetype(bold, 44)
-    cols = [(110, "계약일", "la"), (420, "타입", "ma"), (610, "층", "ma"), (990, "가격", "ra")]
+    if any(p["type"] for p in deals):
+        cols = [(110, "계약일", "la"), (420, "타입", "ma"), (610, "층", "ma"), (990, "가격", "ra")]
+    else:
+        cols = [(110, "계약일", "la"), (520, "층", "ma"), (990, "가격", "ra")]
     y = 370
     for x, name, anc in cols:
         d.text((x, y), name, font=f_h, fill=(150, 155, 165), anchor=anc)
@@ -179,7 +219,9 @@ def draw_table(deals, title, sub, fonts, out, n=6):
         if i == 0:
             d.rounded_rectangle([80, yy - 16, W - 80, yy + 66], 14, fill=(40, 30, 34))
         fl = p["floor"].split("/")[-1]
-        vals = [p["date"].strftime("%y.%m.%d"), p["type"], fl, won(p["price"])]
+        if p.get("low"):
+            fl += " 저층"
+        vals = [p["date"].strftime("%y.%m.%d")] + ([p["type"]] if len(cols) == 4 else []) + [fl, won(p["price"])]
         for (x, _, anc), v in zip(cols, vals):
             d.text((x, yy), v, font=f_r, fill="white" if i else (255, 210, 120), anchor=anc)
     img.save(out)
@@ -187,33 +229,46 @@ def draw_table(deals, title, sub, fonts, out, n=6):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("txt")
+    ap.add_argument("txt", help="호갱노노 수집 txt 경로, 또는 fetch")
     ap.add_argument("project")
     ap.add_argument("--size", type=int, required=True, help="평형 (예: 34)")
     ap.add_argument("--types", help="이 평형의 타입들, 쉼표 구분 (기본: 산내마을9단지)")
     ap.add_argument("--complex", default="산내마을9단지")
+    ap.add_argument("--apt", default="aPW60", help="호갱노노 단지 ID (fetch 때)")
     ap.add_argument("--today", help="기준일 YYYY-MM-DD (기본: 오늘)")
     ap.add_argument("--font"); ap.add_argument("--bold-font")
     a = ap.parse_args()
 
-    types = a.types.split(",") if a.types else DEFAULT_TYPES.get(a.size)
-    if not types:
-        sys.exit("--types 를 지정하세요 (예: --types 113A,113B,114C)")
     today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
-    deals = [x for x in read_deals(a.txt) if x["type"] in types and x["date"] <= today]
+    proj = Path(a.project)
+    proj.mkdir(parents=True, exist_ok=True)
+    if a.txt == "fetch":
+        deals = [x for x in fetch_monthly(a.apt, a.size, proj / f"monthly_{a.size}.json") if x["date"] <= today]
+        source = "호갱노노 월별 실거래(국토부 신고)"
+    elif a.txt.endswith(".json"):
+        deals = [x for x in read_monthly(a.txt) if x["date"] <= today]
+        source = "호갱노노 월별 실거래(국토부 신고)"
+    else:
+        types = a.types.split(",") if a.types else DEFAULT_TYPES.get(a.size)
+        if not types:
+            sys.exit("--types 를 지정하세요 (예: --types 113A,113B,114C)")
+        deals = [x for x in read_deals(a.txt) if x["type"] in types and x["date"] <= today]
+        source = "국토부 실거래 신고(호갱노노)"
     if not deals:
         sys.exit(f"{a.size}평({','.join(types)}) 매매 기록이 없습니다.")
     fonts = (font_path("regular", a.font), font_path("bold", a.bold_font))
 
-    proj = Path(a.project)
     (proj / "img").mkdir(parents=True, exist_ok=True)
+    has_low = any(x.get("low") for x in deals)
     title = f"{a.complex} {a.size}평 매매"
-    draw_chart(deals, today, title, "최근 12개월 실거래 · 국토부 신고 기준", fonts, proj / "img" / "chart.png")
-    draw_table(deals, title, "최근 거래 순 · 거래취소 제외", fonts, proj / "img" / "table.png")
+    draw_chart(deals, today, title, f"최근 12개월 · {source}", fonts, proj / "img" / "chart.png")
+    draw_table(deals, title, "최근 거래 순" + (" · 저층은 평균에서 제외" if has_low else " · 거래취소 제외"),
+               fonts, proj / "img" / "table.png")
 
     m3, m6 = months_back(today, 3), months_back(today, 6)
-    recent = [x["price"] for x in deals if x["date"] >= m3]
-    before = [x["price"] for x in deals if m6 <= x["date"] < m3]
+    normal = [x for x in deals if not x.get("low")]
+    recent = [x["price"] for x in normal if x["date"] >= m3]
+    before = [x["price"] for x in normal if m6 <= x["date"] < m3]
     last = max(deals, key=lambda x: x["date"])
     summary = {
         "평형": a.size, "최근거래": {"날짜": last["date"].isoformat(), "가격": won(last["price"]),
@@ -227,7 +282,7 @@ def main():
         summary["평균차이"] = won(diff, sign=True) if diff else "변동 없음"
         big = won(diff, sign=True) if diff else "보합"
         small = f"{a.size}평 실거래 평균, 3개월 전보다"
-        verb = "올랐습니다" if diff > 0 else "내렸습니다"
+        verb = "높습니다" if diff > 0 else "낮습니다"
         hook_nar = (f"{a.complex} {a.size}평, 최근 3개월 평균이 그 전보다 {won(abs(diff))}원 {verb}."
                     if diff else f"{a.complex} {a.size}평, 최근 3개월 평균이 그 전과 같습니다.")
     else:

@@ -1,0 +1,72 @@
+{
+  "output": "shorts.mp4",
+  "voice": "ko-KR-InJoonNeural",
+  "rate": "+20%",
+  "accent": "#B3202A",
+  "series": "운정 실거래 브리핑 #1",
+  "footer": [
+    "○○부동산 · 031-000-0000"
+  ],
+  "office": {
+    "name": "○○부동산",
+    "phone": "031-000-0000",
+    "address": "경기 파주시 ○○로 00",
+    "reg_no": "등록번호 ○○○○",
+    "broker": "대표 공인중개사 ○○○"
+  },
+  "code": "B01",
+  "next": "12월 운정 시세 정리 (긴 영상)",
+  "scenes": [
+    {
+      "image": "img/chart.png",
+      "zoom": 1.0,
+      "caption": "",
+      "hook": {
+        "big": "+1,300만원",
+        "small": "34평 실거래 평균, 3개월 전보다"
+      },
+      "narration": "산내9단지 34평, 석 달 평균이 천3백만 원 높습니다.",
+      "audio": "audio/01.mp3"
+    },
+    {
+      "image": "img/chart.png",
+      "zoom": 1.04,
+      "caption_y": 1000,
+      "caption": "3개월 평균 6억 6,600만원 (6건)\n그 전 3개월 6억 5,300만원 (9건)",
+      "narration": "최근 석 달 평균 6억 6천6백, 여섯 건입니다.",
+      "audio": "audio/02.mp3",
+      "caption_size": 54
+    },
+    {
+      "image": "img/table.png",
+      "zoom": 1.0,
+      "caption_y": 1010,
+      "caption": "가장 최근 거래\n12월 10일 · 11층 · 6억 7,600만원",
+      "narration": "최근 거래는 12월 10일, 11층 6억 7천6백.",
+      "audio": "audio/03.mp3",
+      "caption_size": 54
+    },
+    {
+      "image": "img/table.png",
+      "zoom": 1.0,
+      "caption_y": 1010,
+      "caption": "11월 30일 1층 6억 1,800만원은\n저층이라 평균에서 뺐습니다",
+      "narration": "1층 거래는 저층이라 평균에서 뺐습니다.",
+      "audio": "audio/04.mp3",
+      "caption_size": 54
+    },
+    {
+      "image": "img/chart.png",
+      "zoom": 1.0,
+      "caption_y": 1000,
+      "caption": "12월 거래는 아직 1건,\n더 지켜봐야 합니다",
+      "narration": "12월은 아직 한 건, 더 지켜봐야 합니다.",
+      "audio": "audio/05.mp3"
+    },
+    {
+      "end_card": true,
+      "narration": "운정 실거래, 매주 정리해 드립니다.",
+      "audio": "audio/06.mp3"
+    }
+  ]
+}

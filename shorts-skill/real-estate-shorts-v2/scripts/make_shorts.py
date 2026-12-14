@@ -11,7 +11,7 @@ v1과 같은 scenes.json 을 그대로 읽고, 아래가 추가됐다.
 
 사용: python make_shorts.py 프로젝트폴더 [--font 경로] [--bold-font 경로] [--only 장면번호...]
 """
-import argparse, json, shutil, subprocess, sys
+import argparse, json, re, shutil, subprocess, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -59,6 +59,8 @@ def duration(path):
 
 
 def wrap(draw, text, font, max_w):
+    # "6억 6,600만원" 처럼 금액 중간에서 줄이 바뀌지 않게 붙여 둔다
+    text = re.sub(r"(\d억) (\d)", "\\1\u00a0\\2", text)
     lines = []
     for para in text.split("\n"):
         cur = ""
