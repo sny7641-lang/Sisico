@@ -17,11 +17,13 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H, FPS = 1080, 1920, 30
 HERE = Path(__file__).resolve().parent
 
-FONT_BOLD = ["C:/Windows/Fonts/malgunbd.ttf", "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+FONT_DIR = HERE.parent / "fonts"
+FONT_BLACK = [str(FONT_DIR / "Pretendard-Black.otf")]
+FONT_BOLD = [str(FONT_DIR / "Pretendard-ExtraBold.otf"), "C:/Windows/Fonts/malgunbd.ttf", "/System/Library/Fonts/AppleSDGothicNeo.ttc",
              "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf",
              "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
              "/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc"]
-FONT_REG = ["C:/Windows/Fonts/malgun.ttf", "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+FONT_REG = [str(FONT_DIR / "Pretendard-Medium.otf"), "C:/Windows/Fonts/malgun.ttf", "/System/Library/Fonts/AppleSDGothicNeo.ttc",
             "/usr/share/fonts/truetype/nanum/NanumSquareR.ttf",
             "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
             "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"]
@@ -43,9 +45,11 @@ _fc = {}
 
 
 def F(size, bold=True):
-    key = (size, bold)
+    """bold: True=굵게, False=보통, "black"=가장 굵게(큰 숫자용)"""
+    key = (int(size), bold)
     if key not in _fc:
-        _fc[key] = ImageFont.truetype(FB if bold else FR, int(size))
+        path = FK if bold == "black" else (FB if bold else FR)
+        _fc[key] = ImageFont.truetype(path, int(size))
     return _fc[key]
 
 
@@ -156,7 +160,7 @@ def sc_count(img, d, s, t, D):
     val = s["from"] + (s["to"] - s["from"]) * c
     txt = s.get("fmt", "{:,}").format(int(round(val)))
     pulse = 1 + 0.08 * math.sin(math.pi * prog(t, 1.05, 0.25))
-    big = fit_font(d, s.get("fmt", "{:,}").format(s["to"]), 960, s.get("size", 200))
+    big = fit_font(d, s.get("fmt", "{:,}").format(s["to"]), 960, s.get("size", 200), bold="black")
     paste_scaled(img, text_layer(txt, big, THEME["accent"], stroke=6, stroke_fill=(0, 0, 0)), pulse, W / 2, 610)
     labels = s.get("label") or []
     if isinstance(labels, str):
@@ -192,6 +196,49 @@ def sc_compare(img, d, s, t, D):
         p = ease_back(prog(t, 0.95, 0.35))
         paste_scaled(img, text_layer(s["delta"], F(64), (0, 0, 0), box=THEME["accent"] + (255,), pad=24),
                      0.4 + 0.6 * p, W / 2, 1010, clamp(p * 1.5))
+
+
+def sc_versus(img, d, s, t, D):
+    """직전 기간 vs 최근 기간 비교: 무엇과 무엇을 비교하는지 화면에 다 보이게."""
+    p = ease_out(prog(t, 0, 0.3))
+    paste_scaled(img, text_layer(s["title"], F(50), THEME["text"]), 1, W / 2, 270 + 20 * (1 - p), p)
+    if s.get("sub"):
+        d.text((W / 2, 340), s["sub"], font=F(34, False), fill=(160, 160, 160), anchor="ma")
+    L, R = s["left"], s["right"]
+    for k, it in enumerate((L, R)):
+        st = 0.25 + k * 0.9
+        q = ease_out(prog(t, st, 0.35))
+        if q <= 0:
+            continue
+        hi = k == 1
+        lay = Image.new("RGBA", (440, 520), (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        card(ld, [0, 0, 439, 519], outline=THEME["accent"] if hi else (70, 70, 70), width=6 if hi else 3)
+        chip = it["label"]
+        cw = ld.textlength(chip, font=F(40))
+        ld.rounded_rectangle([220 - cw / 2 - 26, 36, 220 + cw / 2 + 26, 104], 34,
+                             fill=THEME["accent"] if hi else (64, 64, 64))
+        ld.text((220, 48), chip, font=F(40), fill=(0, 0, 0) if hi else THEME["text"], anchor="ma")
+        ld.text((220, 130), it["period"], font=F(36, False), fill=(185, 185, 185), anchor="ma")
+        v = it["value"]
+        if hi and s.get("count_up", True):  # 오른쪽 값은 왼쪽 값에서 올라가며 바뀜
+            v = L["value"] + (R["value"] - L["value"]) * ease_out(prog(t, st + 0.2, 0.8))
+        ld.text((220, 210), won(round(v / 100) * 100), font=fit_font(ld, "6억 6,600", 400, 92, bold="black"),
+                fill=THEME["accent"] if hi else THEME["text"], anchor="ma")
+        ld.text((220, 330), "만원", font=F(40, False), fill=(170, 170, 170), anchor="ma")
+        ld.text((220, 420), it["note"], font=F(36), fill=(210, 210, 210), anchor="ma")
+        x = 285 if k == 0 else 795
+        paste_scaled(img, lay, 1, x, 670 + 60 * (1 - q), q)
+    a = ease_out(prog(t, 0.95, 0.3))
+    if a > 0:  # 가운데 화살표
+        cx, cy = 540, 670
+        d.polygon([(cx - 22 + 0 * a, cy - 34), (cx + 26, cy), (cx - 22, cy + 34)],
+                  fill=THEME["accent"] + (int(255 * a),))
+    c = ease_back(prog(t, 2.0, 0.4))
+    if c > 0:
+        pulse = 1 + 0.06 * math.sin(math.pi * prog(t, 2.4, 0.3))
+        lay = text_layer(s["delta"], F(76, "black"), (0, 0, 0), box=THEME["accent"] + (255,), pad=26, radius=22)
+        paste_scaled(img, lay, (0.5 + 0.5 * c) * pulse, W / 2, 1030, clamp(c * 1.5))
 
 
 def sc_chart(img, d, s, t, D, deals):
@@ -257,8 +304,14 @@ def sc_stat(img, d, s, t, D):
     for i, ln in enumerate(s.get("lines", [])):
         p = ease_out(prog(t, 0.3 + i * 0.3, 0.3))
         paste_scaled(img, text_layer(ln, F(70), THEME["text"]), 1, W / 2, 560 + i * 110 + 30 * (1 - p), p)
+    if s.get("note"):
+        pn = ease_back(prog(t, s.get("note_at", 2.2), 0.35))
+        if pn > 0:
+            lay = text_layer(s["note"], fit_font(d, s["note"], 800, 40), (0, 0, 0),
+                             box=THEME["accent"] + (255,), pad=18, radius=14)
+            paste_scaled(img, lay, 0.6 + 0.4 * pn, W / 2, 1000, clamp(pn * 1.5))
     pb = ease_back(prog(t, 0.3 + len(s.get("lines", [])) * 0.3, 0.4))
-    big = fit_font(d, s["big"], 820, 130)
+    big = fit_font(d, s["big"], 820, 130, bold="black")
     paste_scaled(img, text_layer(s["big"], big, THEME["accent"], stroke=4), 0.4 + 0.6 * pb, W / 2,
                  560 + len(s.get("lines", [])) * 110 + 90, clamp(pb * 1.5))
 
@@ -353,18 +406,21 @@ def sc_end(img, d, s, t, D, proj):
 
 # ---------------------------------------------------------------- 자막
 def parse_say(say):
-    """'{표시|읽기}' 를 풀어 (표시문, 읽는문, 표시글자→읽기위치 표)."""
+    """'{표시|읽기}' 를 풀어 (표시문, 읽는문, 표시글자→읽기위치 표). '/' 는 자막 끊는 자리."""
+    say = re.sub(r"\s*/\s*", " \u2016 ", say).strip()
     disp, read, mp = [], [], []
     for m in re.finditer(r"\{([^|}]*)\|([^}]*)\}|([^{]+)", say):
         if m.group(3) is not None:
             for ch in m.group(3):
-                mp.append(len(read)); disp.append(ch); read.append(ch)
+                mp.append(len(read)); disp.append(ch)
+                if ch != "\u2016":
+                    read.append(ch)
         else:
             rs = len(read)
             read.extend(m.group(2))
             for ch in m.group(1):
                 mp.append(rs); disp.append(ch)
-    return "".join(disp), "".join(read), mp
+    return "".join(disp), re.sub(r"\s+", " ", "".join(read)).strip(), mp
 
 
 def word_times(say, words):
@@ -378,6 +434,10 @@ def word_times(say, words):
         bpos.append((i, w["t"])); cur = i + len(w["text"])
     toks, i = [], 0
     for m in re.finditer(r"\S+", disp):
+        if m.group(0) == "\u2016":
+            if toks:
+                toks[-1]["br"] = True
+            continue
         rpos = mp[m.start()]
         tt = None
         for pos, t0 in bpos:
@@ -389,17 +449,35 @@ def word_times(say, words):
     return toks
 
 
-def chunk_words(d, toks, max_w=840):
+def chunk_words(d, toks, max_w=860):
     chunks, cur, curw = [], [], 0
     f = F(64)
+    if any(tk.get("br") for tk in toks):  # 대본에 '/' 로 끊을 자리를 정했으면 그대로
+        for tk in toks:
+            cur.append(tk)
+            if tk.get("br"):
+                chunks.append(cur); cur = []
+        if cur:
+            chunks.append(cur)
+        return chunks
     for tk in toks:
         w = d.textlength(tk["text"], font=f) + 30
-        if cur and (curw + w > max_w or len(cur) >= 4):
+        if cur and (curw + w > max_w or len(cur) >= 3):
             chunks.append(cur); cur, curw = [], 0
         cur.append(tk); curw += w
+        if tk["text"][-1] in ",.?!":  # 쉼표·마침표에서 끊어 말 덩어리를 지킨다
+            chunks.append(cur); cur, curw = [], 0
     if cur:
         chunks.append(cur)
-    return chunks
+    # 한 단어만 남은 덩어리는 앞 덩어리에 붙인다 (폭이 되면)
+    out = []
+    for c in chunks:
+        if out and len(c) == 1 and len(out[-1]) < 3 and out[-1][-1]["text"][-1] not in ",.?!" and \
+                sum(d.textlength(x["text"], font=f) + 30 for x in out[-1] + c) <= max_w:
+            out[-1] = out[-1] + c
+        else:
+            out.append(c)
+    return out
 
 
 def draw_caption(img, d, chunks, t, y=1170, light=False):
@@ -479,7 +557,7 @@ CACHE = {}
 
 
 def main():
-    global FB, FR
+    global FB, FR, FK
     ap = argparse.ArgumentParser()
     ap.add_argument("project")
     ap.add_argument("--only-audio", action="store_true")
@@ -488,6 +566,7 @@ def main():
     proj = Path(a.project).resolve()
     cfg = json.loads((proj / "motion.json").read_text(encoding="utf-8"))
     FB, FR = pick(FONT_BOLD, cfg.get("font_bold")), pick(FONT_REG, cfg.get("font_regular"))
+    FK = pick(FONT_BLACK + FONT_BOLD, cfg.get("font_black"))
     for k in ("accent", "brand", "bg"):
         if cfg.get(k):
             THEME[k] = hexc(cfg[k])
@@ -524,6 +603,7 @@ def main():
         typ = s["type"]
         if typ == "count": sc_count(img, d, s, t, D)
         elif typ == "compare": sc_compare(img, d, s, t, D)
+        elif typ == "versus": sc_versus(img, d, s, t, D)
         elif typ == "chart": sc_chart(img, d, s, t, D, deals)
         elif typ == "stat": sc_stat(img, d, s, t, D)
         elif typ == "interrupt": sc_interrupt(img, d, s, t, D)
