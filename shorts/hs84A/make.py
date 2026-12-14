@@ -46,8 +46,8 @@ def overlay(s,i,last):
         if s.get('sub'): pill(d,W//2,y+18,s['sub'],F(BOLD,44),INK,(255,255,255,235),padx=30,pady=10)
     # 자막
     cap=s.get('caption',s['narration'])
-    f=F(BOLD,58); lines=wrap(d,cap,f,W-160); lh=80
-    y0=1170-len(lines)*lh//2
+    f=F(BOLD,54); lines=wrap(d,cap,f,W-150); lh=74
+    y0=1290-len(lines)*lh
     d.rounded_rectangle([50,y0-26,W-50,y0+len(lines)*lh+14],28,fill=(0,0,0,150))
     for k,ln in enumerate(lines):
         d.text((W//2,y0+k*lh),ln,font=f,fill=(255,255,255),anchor='ma',stroke_width=3,stroke_fill=(0,0,0))

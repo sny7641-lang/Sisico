@@ -9,6 +9,7 @@ await p.waitForFunction(()=>window.__T&&window.__T.P>0);await p.waitForTimeout(3
 for(const [si,s] of cfg.scenes.entries()){
  if(only.length&&!only.includes(si+1))continue;
  const n=Math.round(s.dur*FPS);
+ await p.evaluate(sh=>{__T.h.setViewOffset(540,960,0,sh*960,540,960);},s.shift||0);
  await p.evaluate(hot=>{document.querySelectorAll('.lbl').forEach((e,i)=>{e.classList.toggle('hot',hot.includes(i));e.classList.toggle('dimmed',hot.length>0&&!hot.includes(i));});},s.hot);
  for(let k=0;k<n;k++){
   const u=n>1?k/(n-1):0, e=0.5-0.5*Math.cos(Math.PI*u);
