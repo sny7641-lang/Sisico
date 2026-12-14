@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H, FPS = 1080, 1920, 30
 HERE = Path(__file__).resolve().parent
 
-FONT_DIR = HERE.parent / "fonts"
+FONT_DIR = next((p for p in (HERE / "fonts", HERE.parent / "fonts") if p.exists()), HERE / "fonts")
 FONT_BLACK = [str(FONT_DIR / "Pretendard-Black.otf")]
 FONT_BOLD = [str(FONT_DIR / "Pretendard-ExtraBold.otf"), "C:/Windows/Fonts/malgunbd.ttf", "/System/Library/Fonts/AppleSDGothicNeo.ttc",
              "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf",

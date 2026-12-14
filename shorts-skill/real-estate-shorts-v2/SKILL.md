@@ -16,7 +16,7 @@ description: "부동산 쇼츠 v2. 매물 광고가 아니라 '정보·집구경
 → 규칙: **정보처럼 보이게, 짧게, 숫자 먼저, 솔직하게, 긴 영상으로 연결, 문의는 코드로 센다.**
 
 ## 준비 (처음 한 번)
-- 굵은 한글 폰트(Pretendard, OFL 무료)가 `fonts/` 에 들어 있다. 스크립트를 옮길 때 `fonts/` 폴더도 `~/.claude/tools/../fonts` 가 아니라 **스크립트 폴더의 상위 폴더**에 같이 둔다(예: `~/.claude/tools/scripts/` + `~/.claude/tools/fonts/`).
+- 굵은 한글 폰트(Pretendard, OFL 무료)가 `fonts/` 에 들어 있다. 스크립트를 `~/.claude/tools/` 에 복사할 때 `fonts` 폴더도 `~/.claude/tools/fonts/` 로 같이 복사한다.
 - 이 스킬 폴더의 `scripts/make_shorts.py`, `scripts/deal_card.py`, `scripts/motion_shorts.py` 를 `~/.claude/tools/` 에 복사한다(덮어써도 v1 장면 파일과 호환). `tts.py` 는 `korean-tts` 스킬 것을 쓴다.
 - `pip install pillow edge-tts`, ffmpeg 확인(`ffmpeg -version`; 없으면 `winget install Gyan.FFmpeg`).
 
