@@ -496,6 +496,9 @@ public class MainActivity extends Activity {
             if (shot == null) { result.on(null); return; }
             Bitmap now = (Bitmap) shot;
             int same = last != null && !differs(last, now, 5) ? still + 1 : 0;
+            // 로그인 알림창이 늦게 뜬 경우(화면 전체가 아주 어두움)에는 '확인'을 누른다
+            if (look == PAGE && same >= 2 && light(now, .6f, .057f) < 70)
+                tapAt(web.getWidth() * 0.5f, web.getHeight() * 0.5f + web.getWidth() * 0.19f);
             if (same >= 2 && look.ok(from == null ? now : from, now)) result.on(now);
             else if (tries <= 0) result.on(null);
             else settle(from, look, tries - 1, now, same, result);
