@@ -63,6 +63,7 @@
   if (a === 'logout') {        // 로그아웃 글자가 없으면 오른쪽 위 사람 모양을 눌러 메뉴를 연다
     var out2 = byText('로그아웃') || byText('로그아웃', true);
     if (out2) { out2.click(); return 'clicked'; }
+    window.scrollTo(0, 0);
     var head = byText('네트워크 관리자', true) || byText('U+네트워크 관리자', true);
     var hy = head ? head.getBoundingClientRect().top + head.getBoundingClientRect().height / 2 : 30;
     var icon = document.elementFromPoint(window.innerWidth * 0.9, hy);
