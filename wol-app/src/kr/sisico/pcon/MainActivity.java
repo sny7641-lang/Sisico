@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     private EditText code, url, password, pcName;
     private Button peek, retry, settings, newCode;
 
-    private boolean running, loginTried, sending, sent;
+    private boolean running, loginTried, sending, sent, loggedIn;
     private long deadline;
     private int run;
 
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
         settingsBox.setVisibility(View.GONE);
         panel.addView(settingsBox);
 
-        retry = button(panel, "PC 켜기 (다시 시도)", v -> start());
+        retry = button(panel, "PC 켜기 (다시 시도)", v -> leave(this::start));
         settings = button(panel, "설정", v -> showSettings());
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
 
@@ -248,6 +248,12 @@ public class MainActivity extends Activity {
             if (!(value instanceof JSONObject)) { later(700, this::tick); return; }
             JSONObject o = (JSONObject) value;
             switch (o.optString("s")) {
+                case "notice":
+                    loggedIn = true;
+                    captchaBox.setVisibility(View.GONE);
+                    status.setText("알림 확인을 누르는 중…");
+                    js("ok", null, null);
+                    break;
                 case "login":
                     if (!loginTried && sameHost(web.getUrl())) {
                         loginTried = true;
@@ -260,12 +266,14 @@ public class MainActivity extends Activity {
                     if (!sending) showCaptcha(o);
                     break;
                 case "inside":
+                    loggedIn = true;
                     sending = false;
                     captchaBox.setVisibility(View.GONE);
                     status.setText("세부 설정으로 이동하는 중…");
                     js("goDetail", null, null);
                     break;
                 case "detail":
+                    loggedIn = true;
                     sending = false;
                     captchaBox.setVisibility(View.GONE);
                     wake();
@@ -342,8 +350,12 @@ public class MainActivity extends Activity {
                 status.setText("PC 켜기를 눌렀습니다.");
                 later(1500, () -> js("confirm", null, m -> {
                     String msg = m instanceof String && !((String) m).isEmpty() ? "\n" + m : "";
-                    stop("PC 켜기를 눌렀습니다." + msg);
-                    retry.setText("한 번 더 켜기");
+                    status.setText("PC 켜기를 눌렀습니다." + msg + "\n로그아웃하는 중…");
+                    logout(0, ok -> {
+                        stop("PC 켜기를 눌렀습니다." + msg + (ok ? "\n로그아웃했습니다."
+                                : "\n로그아웃을 못 했습니다. '사이트 화면 보기'에서 로그아웃해 주세요."));
+                        retry.setText("한 번 더 켜기");
+                    });
                 }));
             } else if (++wakeTries > 8) {
                 wakeTries = 0;
@@ -351,6 +363,30 @@ public class MainActivity extends Activity {
             } else later(900, this::wake);
         });
     }
+
+    /** 로그아웃하지 않으면 공유기가 10분간 재접속을 막는다. 로그인 화면이 보이면 성공. */
+    private void logout(int tries, Result done) {
+        js("state", null, value -> {
+            String s = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
+            if (s.equals("login")) { loggedIn = false; done.on(true); return; }
+            if (tries >= 10) { done.on(false); return; }
+            js("logout", null, r -> later(900, () -> js("ok", null, x -> later(900, () -> logout(tries + 1, done)))));
+        });
+    }
+
+    /** 로그인한 채로 다시 시작하거나 나갈 때는 먼저 로그아웃. */
+    private void leave(Runnable next) {
+        if (!loggedIn) { next.run(); return; }
+        run++;
+        running = true;
+        status.setText("로그아웃하는 중…");
+        logout(0, ok -> {
+            if (Boolean.TRUE.equals(ok)) next.run();
+            else { loggedIn = false; stop("로그아웃을 못 했습니다. '사이트 화면 보기'에서 로그아웃해 주세요."); }
+        });
+    }
+
+    @Override public void onBackPressed() { leave(this::finish); }
 
     private boolean sameHost(String u) {
         if (u == null) return false;

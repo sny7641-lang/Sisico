@@ -34,6 +34,8 @@
   var a = cfg.action;
 
   if (a === 'state') {
+    // 로그인 직후 알림창은 보안코드 창 위에 뜨므로 먼저 확인
+    if (body.indexOf('비정상 종료') >= 0 && byText('확인')) return { s: 'notice' };
     if (m) {
       var pics = all('img,canvas', m).filter(function (e) { var r = e.getBoundingClientRect(); return shown(e) && r.width > 80 && r.height > 30; });
       var out = { s: 'captcha' };
@@ -54,6 +56,18 @@
     if (pw && byText('로그인')) return { s: 'login' };
     if (body.indexOf('연결된 공유기') >= 0 || body.indexOf('네트워크 관리자') >= 0 && !pw && body.indexOf('암호를 입력') < 0) return { s: 'inside' };
     return { s: 'unknown' };
+  }
+
+  if (a === 'ok') { var k = byText('확인'); if (k) k.click(); return !!k; }
+
+  if (a === 'logout') {        // 로그아웃 글자가 없으면 오른쪽 위 사람 모양을 눌러 메뉴를 연다
+    var out2 = byText('로그아웃') || byText('로그아웃', true);
+    if (out2) { out2.click(); return 'clicked'; }
+    var head = byText('네트워크 관리자', true) || byText('U+네트워크 관리자', true);
+    var hy = head ? head.getBoundingClientRect().top + head.getBoundingClientRect().height / 2 : 30;
+    var icon = document.elementFromPoint(window.innerWidth * 0.9, hy);
+    if (icon) icon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return 'menu';
   }
 
   if (a === 'login') {
