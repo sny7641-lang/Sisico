@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.PixelCopy;
 import android.view.InputDevice;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -179,6 +180,12 @@ public class MainActivity extends Activity {
         });
         peek.setVisibility(View.GONE);
         root.addView(peek, new FrameLayout.LayoutParams(-2, dp(48), Gravity.BOTTOM | Gravity.END));
+        banner = new TextView(this);
+        banner.setTextColor(Color.WHITE);
+        banner.setBackgroundColor(0xCC000000);
+        banner.setPadding(dp(12), dp(6), dp(12), dp(6));
+        banner.setVisibility(View.GONE);
+        root.addView(banner, new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.START));
         setContentView(root);
     }
 
@@ -187,6 +194,7 @@ public class MainActivity extends Activity {
         running = false;
         run++;
         status.setText("버튼을 누르면 PC를 켭니다.");
+        banner.setVisibility(View.GONE);
         hideKeyboard();
         panel.setVisibility(View.VISIBLE);
         settingsBox.setVisibility(View.GONE);
@@ -249,6 +257,9 @@ public class MainActivity extends Activity {
     }
 
     private void stop(String message) {
+        banner.setVisibility(View.GONE);
+        panel.setVisibility(View.VISIBLE);
+        peek.setText("사이트 화면 보기");
         running = false;
         run++;
         status.setText(message);
@@ -356,6 +367,7 @@ public class MainActivity extends Activity {
     }
 
     private String step = "", screen = "";
+    private TextView banner;
     private boolean codeSent;
     private int insideCount;
 
@@ -388,6 +400,8 @@ public class MainActivity extends Activity {
     private static final class Touch {
         final String name; final float x, y; final int wait; final boolean fromCenter;
         Touch(String name, float x, float y, int wait) { this(name, x, y, wait, false); }
+        boolean verify = true;
+        Touch unchecked() { verify = false; return this; }
         /** fromCenter: 알림창처럼 화면 가운데에 뜨는 것은 y를 세로 중앙에서 잰다. */
         Touch(String name, float x, float y, int wait, boolean fromCenter) {
             this.name = name; this.x = x; this.y = y; this.wait = wait; this.fromCenter = fromCenter;
@@ -400,26 +414,68 @@ public class MainActivity extends Activity {
         new Touch("고급 설정", 0.427f, 0.181f, 1500),
         new Touch("세부 설정", 0.102f, 0.971f, 3500),
         new Touch("내PC 체크", 0.087f, 1.905f, 1800),
-        new Touch("PC 켜기", 0.109f, 2.019f, 2500),
+        new Touch("PC 켜기", 0.109f, 2.019f, 2500).unchecked(),
     };
     private static final Touch[] LOG_OUT = {
         new Touch("사람 모양", 0.899f, 0.057f, 1500),
         new Touch("로그아웃", 0.761f, 0.282f, 2000),
-        new Touch("로그아웃 확인", 0.639f, 0.102f, 2000, true),
+        new Touch("로그아웃 확인", 0.639f, 0.102f, 2000, true).unchecked(),
     };
 
-    private void play(Touch[] list, int i, Runnable done) {
+    /** 차례대로 누른다. 화면이 안 바뀌면 한 번 더 누르고, 그래도 안 바뀌면 fail. */
+    private void play(Touch[] list, int i, Runnable done, Runnable fail) {
         if (i >= list.length) { done.run(); return; }
+        press(list, i, false, done, fail);
+    }
+
+    private void press(Touch[] list, int i, boolean again, Runnable done, Runnable fail) {
         Touch t = list[i];
         step = t.name;
-        status.setText("진행 중… " + t.name);
-        float y = t.y * web.getWidth() + (t.fromCenter ? web.getHeight() * 0.5f : 0);
-        tapAt(t.x * web.getWidth(), y);
-        later(t.wait, () -> play(list, i + 1, done));
+        banner.setText("누르는 중: " + t.name);
+        later(300, () -> snapshot(before -> {
+            float y = t.y * web.getWidth() + (t.fromCenter ? web.getHeight() * 0.5f : 0);
+            tapAt(t.x * web.getWidth(), y);
+            later(t.wait, () -> snapshot(after -> {
+                if (!t.verify || changed((int[]) before, (int[]) after)) play(list, i + 1, done, fail);
+                else if (!again) press(list, i, true, done, fail);
+                else fail.run();
+            }));
+        }));
+    }
+
+    /** 지금 보이는 사이트 화면을 4px 간격으로 떠 온다. 실패하면 null. */
+    private void snapshot(Result result) {
+        final int mine = run;
+        int[] at = new int[2];
+        web.getLocationInWindow(at);
+        try {
+            Bitmap b = Bitmap.createBitmap(web.getWidth(), web.getHeight(), Bitmap.Config.ARGB_8888);
+            android.graphics.Rect area = new android.graphics.Rect(at[0], at[1], at[0] + web.getWidth(), at[1] + web.getHeight());
+            PixelCopy.request(getWindow(), area, b, code -> {
+                if (mine != run) return;
+                int[] out = null;
+                if (code == PixelCopy.SUCCESS) {
+                    out = new int[(b.getWidth() / 4) * (b.getHeight() / 4)];
+                    int n = 0;
+                    for (int yy = 0; yy < b.getHeight() / 4; yy++)
+                        for (int xx = 0; xx < b.getWidth() / 4; xx++) out[n++] = b.getPixel(xx * 4, yy * 4);
+                }
+                b.recycle();
+                result.on(out);
+            }, handler);
+        } catch (Exception e) { result.on(null); }
+    }
+
+    private boolean changed(int[] a, int[] b) {
+        if (a == null || b == null || a.length != b.length) return true;
+        int n = 0;
+        for (int i = 0; i < a.length; i++) if (a[i] != b[i] && ++n > 30) return true;
+        return false;
     }
 
     private void showSite(boolean on) {
         panel.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        banner.setVisibility(on ? View.VISIBLE : View.GONE);
         peek.setText(on ? "앱 화면으로" : "사이트 화면 보기");
     }
 
@@ -430,28 +486,38 @@ public class MainActivity extends Activity {
         captchaBox.setVisibility(View.GONE);
         status.setText("PC 켜는 중…");
         hideKeyboard();
-        showSite(false);   // 사이트는 뒤에 숨긴 채로 누른다
+        showSite(true);   // 화면이 보여야 터치가 먹고, 바뀌었는지도 확인할 수 있다
         later(2500, () -> {
             // 로그인 직후 알림창의 '확인' 자리 (알림창이 없으면 아무 일도 없는 곳)
             tapAt(web.getWidth() * 0.5f, web.getHeight() * 0.5f + web.getWidth() * 0.19f);
+            Runnable failed = () -> {
+                String at = step;
+                logout(0, ok -> {
+                    showSite(false);
+                    stop("'" + at + "'에서 화면이 바뀌지 않아 멈췄습니다.\nPC는 켜지 않았습니다."
+                            + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
+                            : "\n'사이트 화면 보기'에서 로그아웃해 주세요."));
+                });
+            };
             later(1500, () -> play(TO_PC_ON, 0, () -> logout(0, ok -> {
                 showSite(false);
                 stop("PC 켜기를 눌렀습니다."
                         + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
                         : "\n로그아웃을 확인하지 못했습니다. '사이트 화면 보기'에서 확인해 주세요."));
                 retry.setText("한 번 더 켜기");
-            })));
+            }), failed));
         });
     }
 
     /** 로그아웃하지 않으면 공유기가 10분간 재접속을 막는다. 로그인 화면이 보이면 성공. */
     private void logout(int tries, Result done) {
+        showSite(true);
         play(LOG_OUT, 0, () -> js("state", null, value -> {
                 String st = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
                 if (st.equals("login")) { loggedIn = false; done.on(true); }
                 else if (tries >= 2) done.on(false);
                 else logout(tries + 1, done);
-        }));
+        }), () -> done.on(false));
     }
 
     /** 로그인한 채로 다시 시작하거나 나갈 때는 먼저 로그아웃. */
