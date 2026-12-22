@@ -1,0 +1,416 @@
+package kr.sisico.pcon;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.SystemClock;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.text.Editable;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.util.Base64;
+import android.view.Gravity;
+import android.view.KeyCharacterMap;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.JsResult;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import org.json.JSONObject;
+import org.json.JSONTokener;
+import java.io.InputStream;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+/** 공유기 관리 페이지를 뒤에서 열고, 보안코드만 앱에서 받아 PC를 켠다. */
+public class MainActivity extends Activity {
+    private interface Result { void on(Object value); }
+
+    private final Handler handler = new Handler();
+    private SharedPreferences prefs;
+    private String agent;
+    private WebView web;
+    private LinearLayout panel, captchaBox, settingsBox;
+    private TextView status;
+    private ImageView captchaImage;
+    private EditText code, url, password, pcName;
+    private Button peek, retry, settings, newCode;
+
+    private boolean running, loginTried, sending, sent;
+    private long deadline;
+    private int run;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        prefs = getSharedPreferences("pcon", MODE_PRIVATE);
+        try (InputStream in = getAssets().open("agent.js")) {
+            byte[] buf = new byte[in.available()];
+            int n = 0;
+            while (n < buf.length) n += in.read(buf, n, buf.length - n);
+            agent = new String(buf, "UTF-8");
+        } catch (Exception e) { throw new RuntimeException(e); }
+        buildUi();
+        if (prefs.getString("url", "").isEmpty() || loadPassword().isEmpty()) showSettings(); else start();
+    }
+
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+    private Button button(LinearLayout parent, String text, View.OnClickListener l) {
+        Button x = new Button(this);
+        x.setText(text);
+        x.setOnClickListener(l);
+        parent.addView(x, new LinearLayout.LayoutParams(-1, dp(52)));
+        return x;
+    }
+
+    private EditText field(LinearLayout parent, String label, int type) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setPadding(0, dp(12), 0, 0);
+        parent.addView(t);
+        EditText e = new EditText(this);
+        e.setSingleLine();
+        e.setInputType(type);
+        parent.addView(e, new LinearLayout.LayoutParams(-1, -2));
+        return e;
+    }
+
+    private void buildUi() {
+        FrameLayout root = new FrameLayout(this);
+        root.setFitsSystemWindows(true);
+        web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return !sameHost(u); }
+            @Override public void onReceivedError(WebView v, android.webkit.WebResourceRequest r, android.webkit.WebResourceError e) {
+                if (r.isForMainFrame()) stop("접속하지 못했습니다. 주소(IP가 바뀌었을 수 있음)를 확인해 주세요.");
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onJsAlert(WebView v, String u, String m, JsResult r) { status.setText(m); r.confirm(); return true; }
+            @Override public boolean onJsConfirm(WebView v, String u, String m, JsResult r) {
+                status.setText(m);
+                if (sent) r.confirm(); else r.cancel();
+                return true;
+            }
+        });
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(Color.WHITE);
+        panel.setClickable(true);
+        panel.setPadding(dp(24), dp(24), dp(24), dp(12));
+
+        status = new TextView(this);
+        status.setTextSize(20);
+        status.setTextColor(Color.BLACK);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(0, dp(12), 0, dp(16));
+        panel.addView(status, new LinearLayout.LayoutParams(-1, -2));
+
+        captchaBox = new LinearLayout(this);
+        captchaBox.setOrientation(LinearLayout.VERTICAL);
+        captchaImage = new ImageView(this);
+        captchaImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        captchaBox.addView(captchaImage, new LinearLayout.LayoutParams(-1, dp(110)));
+        code = new EditText(this);
+        code.setSingleLine();
+        code.setTextSize(30);
+        code.setGravity(Gravity.CENTER);
+        code.setHint("보안코드 6자리");
+        // 영문 자판이 바로 뜨도록 비밀번호(보이는) 형식 사용
+        code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        code.setFilters(new InputFilter[] { new InputFilter.LengthFilter(6) });
+        code.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
+            public void onTextChanged(CharSequence s, int a, int c, int d) {}
+            public void afterTextChanged(Editable s) {
+                if (s.length() == 6 && !sending) sendCode(s.toString().toLowerCase(java.util.Locale.US));
+            }
+        });
+        captchaBox.addView(code, new LinearLayout.LayoutParams(-1, -2));
+        newCode = button(captchaBox, "새 보안코드 받기", v -> { code.setText(""); js("newCaptcha", null, null); });
+        captchaBox.setVisibility(View.GONE);
+        panel.addView(captchaBox);
+
+        settingsBox = new LinearLayout(this);
+        settingsBox.setOrientation(LinearLayout.VERTICAL);
+        url = field(settingsBox, "접속 주소 (예: http://123.45.67.89:88)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        password = field(settingsBox, "관리자 웹 접속 암호", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pcName = field(settingsBox, "PC 설명 (Wake on LAN 목록의 이름)", InputType.TYPE_CLASS_TEXT);
+        button(settingsBox, "저장하고 PC 켜기", v -> save());
+        settingsBox.setVisibility(View.GONE);
+        panel.addView(settingsBox);
+
+        retry = button(panel, "PC 켜기 (다시 시도)", v -> start());
+        settings = button(panel, "설정", v -> showSettings());
+        root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
+
+        peek = new Button(this);
+        peek.setText("사이트 화면 보기");
+        peek.setOnClickListener(v -> {
+            boolean hide = panel.getVisibility() == View.VISIBLE;
+            panel.setVisibility(hide ? View.INVISIBLE : View.VISIBLE);
+            peek.setText(hide ? "앱 화면으로" : "사이트 화면 보기");
+        });
+        root.addView(peek, new FrameLayout.LayoutParams(-2, dp(48), Gravity.BOTTOM | Gravity.END));
+        setContentView(root);
+    }
+
+    private void showSettings() {
+        running = false;
+        run++;
+        status.setText("처음 한 번만 입력하면 이 폰에 저장됩니다.");
+        url.setText(prefs.getString("url", ""));
+        password.setText(loadPassword());
+        pcName.setText(prefs.getString("pc", "내PC"));
+        panel.setVisibility(View.VISIBLE);
+        settingsBox.setVisibility(View.VISIBLE);
+        captchaBox.setVisibility(View.GONE);
+        retry.setVisibility(View.GONE);
+        settings.setVisibility(View.GONE);
+    }
+
+    private void save() {
+        String u = url.getText().toString().trim();
+        if (u.isEmpty() || password.getText().length() == 0) { status.setText("주소와 암호를 입력해 주세요."); return; }
+        if (!u.contains("://")) u = "http://" + u;
+        prefs.edit().putString("url", u).putString("pc", pcName.getText().toString().trim().isEmpty() ? "내PC" : pcName.getText().toString().trim()).apply();
+        savePassword(password.getText().toString());
+        hideKeyboard();
+        start();
+    }
+
+    private void start() {
+        run++;
+        running = true;
+        loginTried = sending = sent = false;
+        wakeTries = 0;
+        deadline = SystemClock.uptimeMillis() + 30000;
+        settingsBox.setVisibility(View.GONE);
+        captchaBox.setVisibility(View.GONE);
+        retry.setVisibility(View.GONE);
+        settings.setVisibility(View.VISIBLE);
+        panel.setVisibility(View.VISIBLE);
+        peek.setText("사이트 화면 보기");
+        status.setText("공유기에 접속하는 중…");
+        final int mine = run;
+        CookieManager.getInstance().removeAllCookies(done -> {
+            if (mine != run) return;
+            web.clearCache(false);
+            web.loadUrl(prefs.getString("url", ""));
+            later(1500, this::tick);
+        });
+    }
+
+    private void stop(String message) {
+        running = false;
+        run++;
+        status.setText(message);
+        captchaBox.setVisibility(View.GONE);
+        retry.setVisibility(View.VISIBLE);
+    }
+
+    private void later(int ms, Runnable r) {
+        final int mine = run;
+        handler.postDelayed(() -> { if (mine == run && running) r.run(); }, ms);
+    }
+
+    /** 지금 어떤 화면인지 보고 다음 동작을 한다. */
+    private void tick() {
+        if (SystemClock.uptimeMillis() > deadline) {
+            stop("자동 진행이 멈췄습니다.\n'사이트 화면 보기'에서 확인해 주세요.");
+            return;
+        }
+        js("state", null, value -> {
+            if (!(value instanceof JSONObject)) { later(700, this::tick); return; }
+            JSONObject o = (JSONObject) value;
+            switch (o.optString("s")) {
+                case "login":
+                    if (!loginTried && sameHost(web.getUrl())) {
+                        loginTried = true;
+                        status.setText("암호를 넣는 중…");
+                        js("login", null, null);
+                    }
+                    break;
+                case "captcha":
+                    deadline = SystemClock.uptimeMillis() + 30000;   // 입력하는 동안은 기다림
+                    if (!sending) showCaptcha(o);
+                    break;
+                case "inside":
+                    sending = false;
+                    captchaBox.setVisibility(View.GONE);
+                    status.setText("세부 설정으로 이동하는 중…");
+                    js("goDetail", null, null);
+                    break;
+                case "detail":
+                    sending = false;
+                    captchaBox.setVisibility(View.GONE);
+                    wake();
+                    return;
+            }
+            later(900, this::tick);
+        });
+    }
+
+    private void showCaptcha(JSONObject o) {
+        Bitmap bmp = null;
+        try {
+            String data = o.optString("img");
+            if (data.startsWith("data:")) {
+                byte[] raw = Base64.decode(data.substring(data.indexOf(',') + 1), Base64.DEFAULT);
+                bmp = BitmapFactory.decodeByteArray(raw, 0, raw.length);
+            }
+            if (bmp == null && o.has("rect") && web.getWidth() > 0) {   // 그림을 못 읽으면 화면에서 잘라냄
+                org.json.JSONArray r = o.getJSONArray("rect");
+                double k = web.getWidth() / r.getDouble(4);
+                Bitmap full = Bitmap.createBitmap(web.getWidth(), web.getHeight(), Bitmap.Config.ARGB_8888);
+                web.draw(new Canvas(full));
+                int x = Math.max(0, (int) (r.getDouble(0) * k)), y = Math.max(0, (int) (r.getDouble(1) * k));
+                int w = Math.min(full.getWidth() - x, (int) (r.getDouble(2) * k));
+                int h = Math.min(full.getHeight() - y, (int) (r.getDouble(3) * k));
+                if (w > 0 && h > 0) bmp = Bitmap.createBitmap(full, x, y, w, h);
+            }
+        } catch (Exception ignored) {}
+        if (bmp != null) captchaImage.setImageBitmap(bmp);
+        status.setText(bmp != null ? "그림의 글자 6개를 입력하세요." : "'사이트 화면 보기'에서 그림을 확인하고 여기에 입력하세요.");
+        if (captchaBox.getVisibility() != View.VISIBLE) {
+            captchaBox.setVisibility(View.VISIBLE);
+            code.setText("");
+            code.requestFocus();
+            handler.postDelayed(() -> ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(code, 0), 200);
+        }
+    }
+
+    private void hideKeyboard() {
+        View f = getCurrentFocus();
+        if (f != null) ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(f.getWindowToken(), 0);
+    }
+
+    /** 입력한 6글자를 사이트에 자판으로 쳐 넣고 로그인. */
+    private void sendCode(String text) {
+        if (!running) return;
+        sending = true;
+        status.setText("로그인하는 중…");
+        hideKeyboard();
+        deadline = SystemClock.uptimeMillis() + 30000;
+        web.requestFocus();
+        js("focusCaptcha", null, found -> later(200, () -> {
+            KeyEvent[] keys = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(text.toCharArray());
+            if (keys != null) for (KeyEvent k : keys) web.dispatchKeyEvent(k);
+            later(500, () -> js("fillCaptcha", text, x -> later(300, () -> js("submitCaptcha", null, y -> {
+                // 잠시 뒤에도 보안코드 창이 남아 있으면 다시 입력받음
+                later(3000, () -> {
+                    sending = false;
+                    code.setText("");
+                    captchaBox.setVisibility(View.GONE);
+                });
+            }))));
+        }));
+    }
+
+    private int wakeTries;
+
+    private void wake() {
+        status.setText("PC 켜기 누르는 중…");
+        js("wake", null, value -> {
+            String r = String.valueOf(value);
+            if (r.equals("sent")) {
+                sent = true;
+                status.setText("PC 켜기를 눌렀습니다.");
+                later(1500, () -> js("confirm", null, m -> {
+                    String msg = m instanceof String && !((String) m).isEmpty() ? "\n" + m : "";
+                    stop("PC 켜기를 눌렀습니다." + msg);
+                    retry.setText("한 번 더 켜기");
+                }));
+            } else if (++wakeTries > 8) {
+                wakeTries = 0;
+                stop("PC 켜기를 누르지 못했습니다 (" + r + ").\n'사이트 화면 보기'에서 직접 눌러 주세요.");
+            } else later(900, this::wake);
+        });
+    }
+
+    private boolean sameHost(String u) {
+        if (u == null) return false;
+        String mine = Uri.parse(prefs.getString("url", "")).getHost();
+        return mine != null && mine.equalsIgnoreCase(Uri.parse(u).getHost());
+    }
+
+    private void js(String action, String codeText, Result result) {
+        if (!sameHost(web.getUrl())) { if (result != null) result.on(null); return; }
+        try {
+            JSONObject cfg = new JSONObject().put("action", action).put("pcName", prefs.getString("pc", "내PC"));
+            if (action.equals("login")) cfg.put("password", loadPassword());
+            if (codeText != null) cfg.put("code", codeText);
+            final int mine = run;
+            web.evaluateJavascript(agent.trim() + "(" + cfg + ")", raw -> {
+                if (result == null || mine != run) return;
+                Object v = null;
+                try { v = new JSONTokener(raw).nextValue(); } catch (Exception ignored) {}
+                result.on(v);
+            });
+        } catch (Exception e) { stop("오류: " + e.getMessage()); }
+    }
+
+    // 암호는 폰의 보안 키로 암호화해서 저장
+    private SecretKey key() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        if (!ks.containsAlias("pcon")) {
+            KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            g.init(new KeyGenParameterSpec.Builder("pcon", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+            g.generateKey();
+        }
+        return (SecretKey) ks.getKey("pcon", null);
+    }
+
+    private void savePassword(String p) {
+        try {
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.ENCRYPT_MODE, key());
+            prefs.edit().putString("iv", Base64.encodeToString(c.getIV(), Base64.NO_WRAP))
+                    .putString("pw", Base64.encodeToString(c.doFinal(p.getBytes("UTF-8")), Base64.NO_WRAP)).apply();
+        } catch (Exception e) { status.setText("암호 저장 실패: " + e.getMessage()); }
+    }
+
+    private String loadPassword() {
+        try {
+            String pw = prefs.getString("pw", "");
+            if (pw.isEmpty()) return "";
+            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Base64.decode(prefs.getString("iv", ""), Base64.NO_WRAP)));
+            return new String(c.doFinal(Base64.decode(pw, Base64.NO_WRAP)), "UTF-8");
+        } catch (Exception e) { return ""; }
+    }
+
+    @Override protected void onDestroy() {
+        running = false;
+        handler.removeCallbacksAndMessages(null);
+        web.destroy();
+        super.onDestroy();
+    }
+}
