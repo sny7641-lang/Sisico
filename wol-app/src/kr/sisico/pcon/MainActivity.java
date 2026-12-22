@@ -211,6 +211,8 @@ public class MainActivity extends Activity {
         loginTried = sending = sent = false;
         wakeTries = 0;
         step = "접속";
+        screen = "";
+        navCount = 0;
         deadline = SystemClock.uptimeMillis() + 30000;
         settingsBox.setVisibility(View.GONE);
         captchaBox.setVisibility(View.GONE);
@@ -244,18 +246,22 @@ public class MainActivity extends Activity {
     /** 지금 어떤 화면인지 보고 다음 동작을 한다. */
     private void tick() {
         if (SystemClock.uptimeMillis() > deadline) {
-            stop("자동 진행이 멈췄습니다. (마지막: " + step + ")\n'사이트 화면 보기'에서 확인해 주세요.");
+            stop("자동 진행이 멈췄습니다. (화면: " + screen + ", 마지막: " + step + ")\n'사이트 화면 보기'에서 확인해 주세요.");
             return;
         }
         js("state", null, value -> {
             if (!(value instanceof JSONObject)) { later(700, this::tick); return; }
             JSONObject o = (JSONObject) value;
-            switch (o.optString("s")) {
+            screen = o.optString("s");
+            switch (screen) {
+                case "busy":
+                    stop("다른 접속이 남아 있어 로그인할 수 없습니다.\n10분 뒤에 다시 눌러 주세요.");
+                    return;
                 case "notice":
                     loggedIn = true;
                     captchaBox.setVisibility(View.GONE);
                     status.setText("알림 확인을 누르는 중…");
-                    js("ok", null, null);
+                    js("ok", null, this::tap);
                     break;
                 case "login":
                     if (!loginTried && sameHost(web.getUrl())) {
@@ -273,7 +279,7 @@ public class MainActivity extends Activity {
                     sending = false;
                     captchaBox.setVisibility(View.GONE);
                     status.setText("세부 설정으로 이동하는 중…");
-                    js("goDetail", null, r -> step = tap(r));
+                    js("goDetail", String.valueOf(navCount++), r -> step = tap(r));
                     break;
                 case "detail":
                     loggedIn = true;
@@ -343,7 +349,8 @@ public class MainActivity extends Activity {
     }
 
     private int wakeTries;
-    private String step = "";
+    private String step = "", screen = "";
+    private int navCount;
 
     /** 스크립트가 알려준 자리를 손가락으로 누른 것처럼 터치한다. 무엇을 눌렀는지 돌려준다. */
     private String tap(Object value) {
@@ -375,7 +382,8 @@ public class MainActivity extends Activity {
                 sent = true;
                 status.setText("PC 켜기를 눌렀습니다.");
                 later(1500, () -> js("confirm", null, m -> {
-                    String msg = m instanceof String && !((String) m).isEmpty() ? "\n" + m : "";
+                    tap(m);
+                    String msg = "";
                     status.setText("PC 켜기를 눌렀습니다." + msg + "\n로그아웃하는 중…");
                     logout(0, ok -> {
                         stop("PC 켜기를 눌렀습니다." + msg + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
@@ -396,9 +404,9 @@ public class MainActivity extends Activity {
             String s = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
             if (s.equals("login")) { loggedIn = false; done.on(true); return; }
             if (tries >= 10) { done.on(false); return; }
-            js("logout", null, r -> {
+            js("logout", String.valueOf(tries), r -> {
                 tap(r);
-                later(1200, () -> js("ok", null, x -> later(600, () -> logout(tries + 1, done))));
+                later(1200, () -> js("ok", null, x -> { tap(x); later(600, () -> logout(tries + 1, done)); }));
             });
         });
     }

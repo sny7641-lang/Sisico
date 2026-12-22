@@ -30,12 +30,33 @@
     return all('input', m).filter(function (i) { return !/button|submit|checkbox|radio|hidden/.test(i.type); });
   };
 
+  // 아래 동작들은 누를 위치(tap)를 돌려주고, 앱이 그 자리를 손가락처럼 터치한다.
+  var W = window.innerWidth;
+  var at = function (x, y, what) { return { r: what, tap: [x, y], w: W }; };
+  var center = function (e) { var r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  // 화면 안에 실제로 보이고 다른 것에 가려지지 않은 글자만 (옆에 숨은 메뉴 제외)
+  var onScreen = function (t) {
+    var list = all('button,a,li,span,div,p,label').filter(function (e) {
+      if (norm(e.textContent) !== t || !shown(e)) return false;
+      var c = center(e);
+      if (c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= window.innerHeight) return false;
+      var hit = document.elementFromPoint(c[0], c[1]);
+      return !!hit && (hit === e || e.contains(hit) || hit.contains(e) && norm(hit.textContent) === t);
+    });
+    return list.length ? list[list.length - 1] : null;
+  };
+  var tapText = function (t, what) { var e = onScreen(t); if (!e) return null; var c = center(e); return at(c[0], c[1], what); };
   var m = modal();
   var a = cfg.action;
 
   if (a === 'state') {
-    // 로그인 직후 알림창은 보안코드 창 위에 뜨므로 먼저 확인
-    if (body.indexOf('비정상 종료') >= 0 && byText('확인')) return { s: 'notice' };
+    // 닫힌 알림창이 화면 밖/투명하게 남아 있을 수 있어, 실제로 보이는 '확인'만 인정
+    if (onScreen('확인')) {
+      if (body.indexOf('다른 사용자') >= 0) return { s: 'busy' };
+      if (body.indexOf('비정상 종료') >= 0) return { s: 'notice' };
+    }
+    if (body.indexOf('Wake on LAN') >= 0) return { s: 'detail' };
+    if (body.indexOf('연결된 공유기') >= 0) return { s: 'inside' };
     if (m) {
       var pics = all('img,canvas', m).filter(function (e) { var r = e.getBoundingClientRect(); return shown(e) && r.width > 80 && r.height > 30; });
       var out = { s: 'captcha' };
@@ -51,14 +72,13 @@
       }
       return out;
     }
-    if (body.indexOf('Wake on LAN') >= 0) return { s: 'detail' };
     var pw = all('input[type=password]').filter(shown)[0];
     if (pw && byText('로그인')) return { s: 'login' };
     if (body.indexOf('연결된 공유기') >= 0 || body.indexOf('네트워크 관리자') >= 0 && !pw && body.indexOf('암호를 입력') < 0) return { s: 'inside' };
     return { s: 'unknown' };
   }
 
-  if (a === 'ok') { var k = byText('확인'); if (k) k.click(); return !!k; }
+  if (a === 'ok') return tapText('확인', '확인');
 
   if (a === 'login') {
     var p2 = all('input[type=password]').filter(shown)[0], b = byText('로그인');
@@ -88,31 +108,16 @@
   if (a === 'submitCaptcha') { if (!m) return false; var ok = byText('로그인', false, m); if (ok) ok.click(); return !!ok; }
   if (a === 'newCaptcha') { var n = byText('새 보안코드 받기'); if (n) n.click(); return !!n; }
 
-  // 아래 동작들은 누를 위치(tap)를 돌려주고, 앱이 그 자리를 손가락처럼 터치한다.
-  var W = window.innerWidth;
-  var at = function (x, y, what) { return { r: what, tap: [x, y], w: W }; };
-  var center = function (e) { var r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  // 화면 안에 실제로 보이고 다른 것에 가려지지 않은 글자만 (옆에 숨은 메뉴 제외)
-  var onScreen = function (t) {
-    var list = all('button,a,li,span,div,p,label').filter(function (e) {
-      if (norm(e.textContent) !== t || !shown(e)) return false;
-      var c = center(e);
-      if (c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= window.innerHeight) return false;
-      var hit = document.elementFromPoint(c[0], c[1]);
-      return !!hit && (hit === e || e.contains(hit) || hit.contains(e) && norm(hit.textContent) === t);
-    });
-    return list.length ? list[list.length - 1] : null;
-  };
-  var tapText = function (t, what) { var e = onScreen(t); if (!e) return null; var c = center(e); return at(c[0], c[1], what); };
-  // 위쪽 막대의 삼선(왼쪽)과 사람 모양(오른쪽) 위치: 화면 폭에 대한 비율
-  var BAR_Y = W * 0.058;
+  // 위치는 화면 폭에 대한 비율 (GAPD-7500 관리 화면 캡처 기준)
+  var spot = function (p) { return at(W * p[1], W * p[2], p[0]); };
+  var n = Number(cfg.code) || 0;
 
   if (a === 'goDetail') {      // 삼선 → 고급 설정 → 세부 설정
-    return tapText('세부 설정', '세부 설정') || tapText('고급 설정', '고급 설정') || at(W * 0.058, BAR_Y, '삼선 메뉴');
+    return spot([['삼선 메뉴', 0.058, 0.058], ['고급 설정', 0.426, 0.182], ['세부 설정', 0.10, 0.973]][n % 3]);
   }
 
   if (a === 'logout') {        // 사람 모양 → 로그아웃
-    return tapText('로그아웃', '로그아웃') || at(W * 0.9, BAR_Y, '사람 모양');
+    return spot([['사람 모양', 0.898, 0.058], ['로그아웃', 0.76, 0.281]][n % 2]);
   }
 
   if (a === 'wake') {          // PC 이름이 있는 줄을 체크하고 'PC 켜기'
@@ -138,12 +143,7 @@
     return at(b2[0], b2[1], 'sent');
   }
 
-  if (a === 'confirm') {       // 누른 뒤 뜨는 확인창
-    var c = byText('확인');
-    var box2 = c && c.parentElement && c.parentElement.parentElement;
-    var msg = box2 ? norm(box2.innerText).slice(0, 80) : '';
-    if (c) c.click();
-    return msg;
-  }
+  if (a === 'confirm') return tapText('확인', '확인');   // 누른 뒤 확인창이 뜨면 터치
+
   return null;
 })
