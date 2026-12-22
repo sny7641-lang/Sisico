@@ -397,32 +397,67 @@ public class MainActivity extends Activity {
         tapAt((float) p.optDouble(0) * k, (float) p.optDouble(1) * k);
     }
 
+    /** 화면 그림을 보고 판단하는 조건. 좌표는 화면 폭 = 1. */
+    private interface Look { boolean ok(Bitmap before, Bitmap now); }
+
+    private static int light(Bitmap b, float fx, float fy) {
+        int c = b.getPixel((int) (fx * b.getWidth()), Math.min(b.getHeight() - 1, (int) (fy * b.getWidth())));
+        return (Color.red(c) * 3 + Color.green(c) * 6 + Color.blue(c)) / 10;
+    }
+
+    /** 두 화면에서 4px 간격으로 본 점 중 다른 점이 limit 개를 넘는가. */
+    private static boolean differs(Bitmap a, Bitmap b, int limit) {
+        if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return true;
+        int n = 0;
+        for (int y = 0; y < a.getHeight(); y += 4)
+            for (int x = 0; x < a.getWidth(); x += 4)
+                if (a.getPixel(x, y) != b.getPixel(x, y) && ++n > limit) return true;
+        return false;
+    }
+
+    private static boolean pink(Bitmap b, float fx, float fy) {
+        int w = b.getWidth();
+        for (int y = (int) ((fy - .02f) * w); y < (fy + .02f) * w && y < b.getHeight(); y += 3)
+            for (int x = (int) ((fx - .02f) * w); x < (fx + .02f) * w; x += 3) {
+                int c = b.getPixel(x, y);
+                if (Color.red(c) > 180 && Color.green(c) < 90 && Color.blue(c) > 80) return true;
+            }
+        return false;
+    }
+
+    private static final Look ANY = (a, b) -> true;
+    private static final Look CHANGED = (a, b) -> differs(a, b, 30);
+    private static final Look PAGE = (a, b) -> light(b, .6f, .057f) > 235;          // 로딩이 끝나 위쪽 막대가 밝음
+    private static final Look DRAWER = (a, b) -> light(b, .85f, .5f) < 170;         // 메뉴가 열려 오른쪽이 어두움
+    private static final Look NEW_PAGE = (a, b) -> light(b, .85f, .5f) > 235 && light(b, .6f, .057f) > 235;
+    private static final Look CHECKED = (a, b) -> pink(b, .087f, 1.905f);
+
     private static final class Touch {
         final String name; final float x, y; final int wait; final boolean fromCenter;
-        Touch(String name, float x, float y, int wait) { this(name, x, y, wait, false); }
-        boolean verify = true;
-        Touch unchecked() { verify = false; return this; }
+        final Look ready, expect;
+        Touch(String name, float x, float y, int wait, Look ready, Look expect) { this(name, x, y, wait, ready, expect, false); }
         /** fromCenter: 알림창처럼 화면 가운데에 뜨는 것은 y를 세로 중앙에서 잰다. */
-        Touch(String name, float x, float y, int wait, boolean fromCenter) {
-            this.name = name; this.x = x; this.y = y; this.wait = wait; this.fromCenter = fromCenter;
+        Touch(String name, float x, float y, int wait, Look ready, Look expect, boolean fromCenter) {
+            this.name = name; this.x = x; this.y = y; this.wait = wait;
+            this.ready = ready; this.expect = expect; this.fromCenter = fromCenter;
         }
     }
 
     // 위치는 GAPD-7500 관리 화면 녹화에서 잰 값 (화면 폭 = 1)
     private static final Touch[] TO_PC_ON = {
-        new Touch("삼선 메뉴", 0.058f, 0.057f, 1800),
-        new Touch("고급 설정", 0.427f, 0.181f, 1500),
-        new Touch("세부 설정", 0.102f, 0.971f, 3500),
-        new Touch("내PC 체크", 0.087f, 1.905f, 1800),
-        new Touch("PC 켜기", 0.109f, 2.019f, 2500).unchecked(),
+        new Touch("삼선 메뉴", 0.058f, 0.057f, 800, PAGE, DRAWER),
+        new Touch("고급 설정", 0.427f, 0.181f, 800, DRAWER, CHANGED),
+        new Touch("세부 설정", 0.102f, 0.971f, 1200, DRAWER, NEW_PAGE),
+        new Touch("내PC 체크", 0.087f, 1.905f, 800, PAGE, CHECKED),
+        new Touch("PC 켜기", 0.109f, 2.019f, 2500, CHECKED, ANY),
     };
     private static final Touch[] LOG_OUT = {
-        new Touch("사람 모양", 0.899f, 0.057f, 1500),
-        new Touch("로그아웃", 0.761f, 0.282f, 2000),
-        new Touch("로그아웃 확인", 0.639f, 0.102f, 2000, true).unchecked(),
+        new Touch("사람 모양", 0.899f, 0.057f, 800, ANY, CHANGED),
+        new Touch("로그아웃", 0.761f, 0.282f, 1000, ANY, CHANGED),
+        new Touch("로그아웃 확인", 0.639f, 0.102f, 1500, ANY, ANY, true),
     };
 
-    /** 차례대로 누른다. 화면이 안 바뀌면 한 번 더 누르고, 그래도 안 바뀌면 fail. */
+    /** 차례대로 누른다. 화면이 준비되지 않거나 원하는 화면이 안 나오면 fail. */
     private void play(Touch[] list, int i, Runnable done, Runnable fail) {
         if (i >= list.length) { done.run(); return; }
         press(list, i, false, done, fail);
@@ -431,19 +466,43 @@ public class MainActivity extends Activity {
     private void press(Touch[] list, int i, boolean again, Runnable done, Runnable fail) {
         Touch t = list[i];
         step = t.name;
-        banner.setText("누르는 중: " + t.name);
-        later(300, () -> snapshot(before -> {
-            float y = t.y * web.getWidth() + (t.fromCenter ? web.getHeight() * 0.5f : 0);
-            tapAt(t.x * web.getWidth(), y);
-            later(t.wait, () -> snapshot(after -> {
-                if (!t.verify || changed((int[]) before, (int[]) after)) play(list, i + 1, done, fail);
-                else if (!again) press(list, i, true, done, fail);
-                else fail.run();
+        banner.setText("화면 기다리는 중: " + t.name);
+        settle(null, t.ready, 30, before -> {
+            if (before == null) { fail.run(); return; }
+            // 이미 체크돼 있으면 다시 누르지 않는다(누르면 해제됨)
+            if (t.expect == CHECKED && CHECKED.ok((Bitmap) before, (Bitmap) before)) { play(list, i + 1, done, fail); return; }
+            banner.setText("누르는 중: " + t.name);
+            later(300, () -> snapshot(shot -> {
+                Bitmap from = shot != null ? (Bitmap) shot : (Bitmap) before;
+                float y = t.y * web.getWidth() + (t.fromCenter ? web.getHeight() * 0.5f : 0);
+                tapAt(t.x * web.getWidth(), y);
+                later(t.wait, () -> {
+                    if (t.expect == ANY) { play(list, i + 1, done, fail); return; }
+                    settle(from, t.expect, 16, after -> {
+                        if (after != null) play(list, i + 1, done, fail);
+                        else if (!again) press(list, i, true, done, fail);
+                        else fail.run();
+                    });
+                });
             }));
+        });
+    }
+
+    /** 화면이 1초쯤 멈춰 있고(로딩 끝) 조건에 맞을 때까지 기다린다. 끝내 아니면 null. */
+    private void settle(Bitmap from, Look look, int tries, Result result) { settle(from, look, tries, null, 0, result); }
+
+    private void settle(Bitmap from, Look look, int tries, Bitmap last, int still, Result result) {
+        later(500, () -> snapshot(shot -> {
+            if (shot == null) { result.on(null); return; }
+            Bitmap now = (Bitmap) shot;
+            int same = last != null && !differs(last, now, 5) ? still + 1 : 0;
+            if (same >= 2 && look.ok(from == null ? now : from, now)) result.on(now);
+            else if (tries <= 0) result.on(null);
+            else settle(from, look, tries - 1, now, same, result);
         }));
     }
 
-    /** 지금 보이는 사이트 화면을 4px 간격으로 떠 온다. 실패하면 null. */
+    /** 지금 보이는 사이트 화면. 실패하면 null. */
     private void snapshot(Result result) {
         final int mine = run;
         int[] at = new int[2];
@@ -452,25 +511,9 @@ public class MainActivity extends Activity {
             Bitmap b = Bitmap.createBitmap(web.getWidth(), web.getHeight(), Bitmap.Config.ARGB_8888);
             android.graphics.Rect area = new android.graphics.Rect(at[0], at[1], at[0] + web.getWidth(), at[1] + web.getHeight());
             PixelCopy.request(getWindow(), area, b, code -> {
-                if (mine != run) return;
-                int[] out = null;
-                if (code == PixelCopy.SUCCESS) {
-                    out = new int[(b.getWidth() / 4) * (b.getHeight() / 4)];
-                    int n = 0;
-                    for (int yy = 0; yy < b.getHeight() / 4; yy++)
-                        for (int xx = 0; xx < b.getWidth() / 4; xx++) out[n++] = b.getPixel(xx * 4, yy * 4);
-                }
-                b.recycle();
-                result.on(out);
+                if (mine == run) result.on(code == PixelCopy.SUCCESS ? b : null);
             }, handler);
         } catch (Exception e) { result.on(null); }
-    }
-
-    private boolean changed(int[] a, int[] b) {
-        if (a == null || b == null || a.length != b.length) return true;
-        int n = 0;
-        for (int i = 0; i < a.length; i++) if (a[i] != b[i] && ++n > 30) return true;
-        return false;
     }
 
     private void showSite(boolean on) {
@@ -494,7 +537,7 @@ public class MainActivity extends Activity {
                 String at = step;
                 logout(0, ok -> {
                     showSite(false);
-                    stop("'" + at + "'에서 화면이 바뀌지 않아 멈췄습니다.\nPC는 켜지 않았습니다."
+                    stop("'" + at + "'에서 원하는 화면이 나오지 않아 멈췄습니다.\nPC는 켜지 않았습니다."
                             + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
                             : "\n'사이트 화면 보기'에서 로그아웃해 주세요."));
                 });
@@ -511,13 +554,25 @@ public class MainActivity extends Activity {
 
     /** 로그아웃하지 않으면 공유기가 10분간 재접속을 막는다. 로그인 화면이 보이면 성공. */
     private void logout(int tries, Result done) {
-        showSite(true);
-        play(LOG_OUT, 0, () -> js("state", null, value -> {
-                String st = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
-                if (st.equals("login")) { loggedIn = false; done.on(true); }
-                else if (tries >= 2) done.on(false);
+        waitLogin(0, already -> {
+            if (Boolean.TRUE.equals(already)) { done.on(true); return; }
+            showSite(true);
+            Runnable after = () -> waitLogin(14, ok -> {
+                if (Boolean.TRUE.equals(ok)) done.on(true);
+                else if (tries >= 1) done.on(false);
                 else logout(tries + 1, done);
-        }), () -> done.on(false));
+            });
+            play(LOG_OUT, 0, after, after);
+        });
+    }
+
+    private void waitLogin(int tries, Result done) {
+        js("state", null, value -> {
+            String st = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
+            if (st.equals("login")) { loggedIn = false; done.on(true); }
+            else if (tries <= 0) done.on(false);
+            else later(700, () -> waitLogin(tries - 1, done));
+        });
     }
 
     /** 로그인한 채로 다시 시작하거나 나갈 때는 먼저 로그아웃. */
