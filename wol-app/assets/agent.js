@@ -60,17 +60,6 @@
 
   if (a === 'ok') { var k = byText('확인'); if (k) k.click(); return !!k; }
 
-  if (a === 'logout') {        // 로그아웃 글자가 없으면 오른쪽 위 사람 모양을 눌러 메뉴를 연다
-    var out2 = byText('로그아웃') || byText('로그아웃', true);
-    if (out2) { out2.click(); return 'clicked'; }
-    window.scrollTo(0, 0);
-    var head = byText('네트워크 관리자', true) || byText('U+네트워크 관리자', true);
-    var hy = head ? head.getBoundingClientRect().top + head.getBoundingClientRect().height / 2 : 30;
-    var icon = document.elementFromPoint(window.innerWidth * 0.9, hy);
-    if (icon) icon.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    return 'menu';
-  }
-
   if (a === 'login') {
     var p2 = all('input[type=password]').filter(shown)[0], b = byText('로그인');
     if (!p2 || !b) return false;
@@ -99,37 +88,54 @@
   if (a === 'submitCaptcha') { if (!m) return false; var ok = byText('로그인', false, m); if (ok) ok.click(); return !!ok; }
   if (a === 'newCaptcha') { var n = byText('새 보안코드 받기'); if (n) n.click(); return !!n; }
 
-  if (a === 'goDetail') {      // 메뉴 → 고급 설정 → 세부 설정
-    var d = byText('세부 설정');
-    if (d) { d.click(); return 'detail'; }
-    var adv = byText('고급 설정');
-    if (adv) { adv.click(); return 'advanced'; }
-    var logo = byText('네트워크 관리자', true) || byText('U+네트워크 관리자', true);
-    var y = logo ? logo.getBoundingClientRect().top + logo.getBoundingClientRect().height / 2 : 30;
-    var hit = document.elementFromPoint(25, y);
-    if (hit) hit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    return 'menu';
+  // 아래 동작들은 누를 위치(tap)를 돌려주고, 앱이 그 자리를 손가락처럼 터치한다.
+  var W = window.innerWidth;
+  var at = function (x, y, what) { return { r: what, tap: [x, y], w: W }; };
+  var center = function (e) { var r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  // 화면 안에 실제로 보이고 다른 것에 가려지지 않은 글자만 (옆에 숨은 메뉴 제외)
+  var onScreen = function (t) {
+    var list = all('button,a,li,span,div,p,label').filter(function (e) {
+      if (norm(e.textContent) !== t || !shown(e)) return false;
+      var c = center(e);
+      if (c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= window.innerHeight) return false;
+      var hit = document.elementFromPoint(c[0], c[1]);
+      return !!hit && (hit === e || e.contains(hit) || hit.contains(e) && norm(hit.textContent) === t);
+    });
+    return list.length ? list[list.length - 1] : null;
+  };
+  var tapText = function (t, what) { var e = onScreen(t); if (!e) return null; var c = center(e); return at(c[0], c[1], what); };
+  // 위쪽 막대의 삼선(왼쪽)과 사람 모양(오른쪽) 위치: 화면 폭에 대한 비율
+  var BAR_Y = W * 0.058;
+
+  if (a === 'goDetail') {      // 삼선 → 고급 설정 → 세부 설정
+    return tapText('세부 설정', '세부 설정') || tapText('고급 설정', '고급 설정') || at(W * 0.058, BAR_Y, '삼선 메뉴');
+  }
+
+  if (a === 'logout') {        // 사람 모양 → 로그아웃
+    return tapText('로그아웃', '로그아웃') || at(W * 0.9, BAR_Y, '사람 모양');
   }
 
   if (a === 'wake') {          // PC 이름이 있는 줄을 체크하고 'PC 켜기'
     var rows = all('tr,li,[role=row]').filter(function (e) { return norm(e.innerText).indexOf(cfg.pcName) >= 0; });
-    if (!rows.length) return 'norow';
+    if (!rows.length) return { r: 'PC 이름 줄 없음' };
     var row = rows[0];
     var box = row.querySelector('input[type=checkbox],[role=checkbox]');
-    var target = box || (row.firstElementChild && (row.firstElementChild.querySelector('label,button,span,i,div') || row.firstElementChild));
-    if (!target) return 'nobox';
     var checked = box ? (box.checked || box.getAttribute('aria-checked') === 'true') : row.getAttribute('data-pcon') === '1';
     if (!checked) {
+      var target = box && box.getBoundingClientRect().width > 5 && getComputedStyle(box).opacity !== '0' ? box : row.firstElementChild;
+      if (!target) return { r: '체크칸 없음' };
       target.scrollIntoView({ block: 'center' });
-      target.click(); row.setAttribute('data-pcon', '1');
-      return 'checking';
+      row.setAttribute('data-pcon', '1');
+      var c = center(target);
+      return at(c[0], c[1], '내PC 체크');
     }
     var btn = byText('PC 켜기');
-    if (!btn) return 'nobutton';
+    if (!btn) return { r: 'PC 켜기 버튼 없음' };
     var holder = btn.closest('button') || btn;
-    if (holder.disabled || holder.getAttribute('aria-disabled') === 'true') return 'disabled';
-    holder.click();
-    return 'sent';
+    if (holder.disabled || holder.getAttribute('aria-disabled') === 'true') return { r: 'PC 켜기 버튼 비활성' };
+    holder.scrollIntoView({ block: 'center' });
+    var b2 = center(holder);
+    return at(b2[0], b2[1], 'sent');
   }
 
   if (a === 'confirm') {       // 누른 뒤 뜨는 확인창

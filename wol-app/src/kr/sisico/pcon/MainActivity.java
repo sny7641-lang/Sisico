@@ -20,6 +20,8 @@ import android.util.Base64;
 import android.view.Gravity;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.InputDevice;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.CookieManager;
@@ -208,6 +210,7 @@ public class MainActivity extends Activity {
         running = true;
         loginTried = sending = sent = false;
         wakeTries = 0;
+        step = "접속";
         deadline = SystemClock.uptimeMillis() + 30000;
         settingsBox.setVisibility(View.GONE);
         captchaBox.setVisibility(View.GONE);
@@ -241,7 +244,7 @@ public class MainActivity extends Activity {
     /** 지금 어떤 화면인지 보고 다음 동작을 한다. */
     private void tick() {
         if (SystemClock.uptimeMillis() > deadline) {
-            stop("자동 진행이 멈췄습니다.\n'사이트 화면 보기'에서 확인해 주세요.");
+            stop("자동 진행이 멈췄습니다. (마지막: " + step + ")\n'사이트 화면 보기'에서 확인해 주세요.");
             return;
         }
         js("state", null, value -> {
@@ -270,7 +273,7 @@ public class MainActivity extends Activity {
                     sending = false;
                     captchaBox.setVisibility(View.GONE);
                     status.setText("세부 설정으로 이동하는 중…");
-                    js("goDetail", null, null);
+                    js("goDetail", null, r -> step = tap(r));
                     break;
                 case "detail":
                     loggedIn = true;
@@ -340,11 +343,34 @@ public class MainActivity extends Activity {
     }
 
     private int wakeTries;
+    private String step = "";
+
+    /** 스크립트가 알려준 자리를 손가락으로 누른 것처럼 터치한다. 무엇을 눌렀는지 돌려준다. */
+    private String tap(Object value) {
+        if (!(value instanceof JSONObject)) return "";
+        JSONObject o = (JSONObject) value;
+        org.json.JSONArray p = o.optJSONArray("tap");
+        double w = o.optDouble("w", 0);
+        if (p != null && w > 0 && web.getWidth() > 0) {
+            float k = (float) (web.getWidth() / w);
+            float x = (float) p.optDouble(0) * k, y = (float) p.optDouble(1) * k;
+            long t = SystemClock.uptimeMillis();
+            MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
+            MotionEvent up = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
+            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            web.dispatchTouchEvent(down);
+            handler.postDelayed(() -> { web.dispatchTouchEvent(up); up.recycle(); }, 60);
+            down.recycle();
+        }
+        return o.optString("r");
+    }
 
     private void wake() {
         status.setText("PC 켜기 누르는 중…");
         js("wake", null, value -> {
-            String r = String.valueOf(value);
+            String r = tap(value);
+            step = r;
             if (r.equals("sent")) {
                 sent = true;
                 status.setText("PC 켜기를 눌렀습니다.");
@@ -370,7 +396,10 @@ public class MainActivity extends Activity {
             String s = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
             if (s.equals("login")) { loggedIn = false; done.on(true); return; }
             if (tries >= 10) { done.on(false); return; }
-            js("logout", null, r -> later(900, () -> js("ok", null, x -> later(900, () -> logout(tries + 1, done)))));
+            js("logout", null, r -> {
+                tap(r);
+                later(1200, () -> js("ok", null, x -> later(600, () -> logout(tries + 1, done))));
+            });
         });
     }
 
