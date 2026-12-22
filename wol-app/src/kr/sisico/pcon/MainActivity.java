@@ -35,6 +35,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import java.io.InputStream;
@@ -209,10 +210,10 @@ public class MainActivity extends Activity {
         run++;
         running = true;
         loginTried = sending = sent = false;
-        wakeTries = 0;
         step = "접속";
         screen = "";
-        navCount = 0;
+        codeSent = false;
+        insideCount = 0;
         deadline = SystemClock.uptimeMillis() + 30000;
         settingsBox.setVisibility(View.GONE);
         captchaBox.setVisibility(View.GONE);
@@ -257,12 +258,6 @@ public class MainActivity extends Activity {
                 case "busy":
                     stop("다른 접속이 남아 있어 로그인할 수 없습니다.\n10분 뒤에 다시 눌러 주세요.");
                     return;
-                case "notice":
-                    loggedIn = true;
-                    captchaBox.setVisibility(View.GONE);
-                    status.setText("알림 확인을 누르는 중…");
-                    js("ok", null, this::tap);
-                    break;
                 case "login":
                     if (!loginTried && sameHost(web.getUrl())) {
                         loginTried = true;
@@ -274,20 +269,14 @@ public class MainActivity extends Activity {
                     deadline = SystemClock.uptimeMillis() + 30000;   // 입력하는 동안은 기다림
                     if (!sending) showCaptcha(o);
                     break;
-                case "inside":
-                    loggedIn = true;
-                    sending = false;
-                    captchaBox.setVisibility(View.GONE);
-                    status.setText("세부 설정으로 이동하는 중…");
-                    js("goDetail", String.valueOf(navCount++), r -> step = tap(r));
+                default:
                     break;
-                case "detail":
-                    loggedIn = true;
-                    sending = false;
-                    captchaBox.setVisibility(View.GONE);
-                    wake();
-                    return;
             }
+            boolean loggedScreen = screen.equals("notice") || screen.equals("inside") || screen.equals("detail");
+            // 보안코드를 보낸 뒤 로그인 화면도 보안코드 창도 아니면 로그인된 것
+            if (loggedScreen || codeSent && screen.equals("unknown")) {
+                if (++insideCount >= 3) { navigate(); return; }
+            } else insideCount = 0;
             later(900, this::tick);
         });
     }
@@ -330,6 +319,7 @@ public class MainActivity extends Activity {
     private void sendCode(String text) {
         if (!running) return;
         sending = true;
+        codeSent = true;
         status.setText("로그인하는 중…");
         hideKeyboard();
         deadline = SystemClock.uptimeMillis() + 30000;
@@ -348,67 +338,100 @@ public class MainActivity extends Activity {
         }));
     }
 
-    private int wakeTries;
     private String step = "", screen = "";
-    private int navCount;
+    private boolean codeSent;
+    private int insideCount;
 
-    /** 스크립트가 알려준 자리를 손가락으로 누른 것처럼 터치한다. 무엇을 눌렀는지 돌려준다. */
-    private String tap(Object value) {
-        if (!(value instanceof JSONObject)) return "";
+    /** 화면 폭(px)에 대한 비율 위치를 손가락으로 누른 것처럼 터치. */
+    private void tapAt(float x, float y) {
+        long t = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        web.dispatchTouchEvent(down);
+        down.recycle();
+        handler.postDelayed(() -> {
+            MotionEvent up = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
+            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            web.dispatchTouchEvent(up);
+            up.recycle();
+        }, 60);
+    }
+
+    /** 스크립트가 알려준 자리(알림창 '확인')를 터치한다. */
+    private void tap(Object value) {
+        if (!(value instanceof JSONObject)) return;
         JSONObject o = (JSONObject) value;
         org.json.JSONArray p = o.optJSONArray("tap");
         double w = o.optDouble("w", 0);
-        if (p != null && w > 0 && web.getWidth() > 0) {
-            float k = (float) (web.getWidth() / w);
-            float x = (float) p.optDouble(0) * k, y = (float) p.optDouble(1) * k;
-            long t = SystemClock.uptimeMillis();
-            MotionEvent down = MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, x, y, 0);
-            MotionEvent up = MotionEvent.obtain(t, t + 60, MotionEvent.ACTION_UP, x, y, 0);
-            down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            web.dispatchTouchEvent(down);
-            handler.postDelayed(() -> { web.dispatchTouchEvent(up); up.recycle(); }, 60);
-            down.recycle();
-        }
-        return o.optString("r");
+        if (p == null || w <= 0) return;
+        float k = (float) (web.getWidth() / w);
+        tapAt((float) p.optDouble(0) * k, (float) p.optDouble(1) * k);
     }
 
-    private void wake() {
-        status.setText("PC 켜기 누르는 중…");
-        js("wake", null, value -> {
-            String r = tap(value);
-            step = r;
-            if (r.equals("sent")) {
-                sent = true;
-                status.setText("PC 켜기를 눌렀습니다.");
-                later(1500, () -> js("confirm", null, m -> {
-                    tap(m);
-                    String msg = "";
-                    status.setText("PC 켜기를 눌렀습니다." + msg + "\n로그아웃하는 중…");
-                    logout(0, ok -> {
-                        stop("PC 켜기를 눌렀습니다." + msg + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
-                                : "\n로그아웃을 못 했습니다. '사이트 화면 보기'에서 로그아웃해 주세요."));
-                        retry.setText("한 번 더 켜기");
-                    });
-                }));
-            } else if (++wakeTries > 8) {
-                wakeTries = 0;
-                stop("PC 켜기를 누르지 못했습니다 (" + r + ").\n'사이트 화면 보기'에서 직접 눌러 주세요.");
-            } else later(900, this::wake);
+    private static final class Touch {
+        final String name; final float x, y; final int wait;
+        Touch(String name, float x, float y, int wait) { this.name = name; this.x = x; this.y = y; this.wait = wait; }
+    }
+
+    // 위치는 GAPD-7500 관리 화면 녹화에서 잰 값 (화면 폭 = 1)
+    private static final Touch[] TO_PC_ON = {
+        new Touch("삼선 메뉴", 0.058f, 0.057f, 1800),
+        new Touch("고급 설정", 0.427f, 0.181f, 1500),
+        new Touch("세부 설정", 0.102f, 0.971f, 3500),
+        new Touch("내PC 체크", 0.087f, 1.905f, 1800),
+        new Touch("PC 켜기", 0.109f, 2.019f, 2500),
+    };
+    private static final Touch[] LOG_OUT = {
+        new Touch("사람 모양", 0.899f, 0.057f, 1500),
+        new Touch("로그아웃", 0.761f, 0.282f, 2000),
+    };
+
+    private void play(Touch[] list, int i, Runnable done) {
+        if (i >= list.length) { done.run(); return; }
+        Touch t = list[i];
+        step = t.name;
+        Toast.makeText(this, t.name, Toast.LENGTH_SHORT).show();
+        tapAt(t.x * web.getWidth(), t.y * web.getWidth());
+        later(t.wait, () -> play(list, i + 1, done));
+    }
+
+    private void showSite(boolean on) {
+        panel.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        peek.setText(on ? "앱 화면으로" : "사이트 화면 보기");
+    }
+
+    private void navigate() {
+        sent = true;
+        loggedIn = true;
+        sending = false;
+        captchaBox.setVisibility(View.GONE);
+        status.setText("PC 켜는 중…");
+        hideKeyboard();
+        showSite(true);
+        later(2500, () -> {
+            // 로그인 직후 알림창의 '확인' 자리 (알림창이 없으면 아무 일도 없는 곳)
+            tapAt(web.getWidth() * 0.5f, web.getHeight() * 0.5f + web.getWidth() * 0.19f);
+            later(1500, () -> play(TO_PC_ON, 0, () -> logout(0, ok -> {
+                showSite(false);
+                stop("PC 켜기까지 순서대로 눌렀습니다.\nPC가 켜졌는지 확인하세요."
+                        + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
+                        : "\n로그아웃을 확인하지 못했습니다. '사이트 화면 보기'에서 확인해 주세요."));
+                retry.setText("한 번 더 켜기");
+            })));
         });
     }
 
     /** 로그아웃하지 않으면 공유기가 10분간 재접속을 막는다. 로그인 화면이 보이면 성공. */
     private void logout(int tries, Result done) {
-        js("state", null, value -> {
-            String s = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
-            if (s.equals("login")) { loggedIn = false; done.on(true); return; }
-            if (tries >= 10) { done.on(false); return; }
-            js("logout", String.valueOf(tries), r -> {
-                tap(r);
-                later(1200, () -> js("ok", null, x -> { tap(x); later(600, () -> logout(tries + 1, done)); }));
-            });
-        });
+        play(LOG_OUT, 0, () -> js("confirm", null, x -> {
+            tap(x);
+            later(1500, () -> js("state", null, value -> {
+                String st = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
+                if (st.equals("login")) { loggedIn = false; done.on(true); }
+                else if (tries >= 2) done.on(false);
+                else logout(tries + 1, done);
+            }));
+        }));
     }
 
     /** 로그인한 채로 다시 시작하거나 나갈 때는 먼저 로그아웃. */
