@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
             agent = new String(buf, "UTF-8");
         } catch (Exception e) { throw new RuntimeException(e); }
         buildUi();
-        if (prefs.getString("url", "").isEmpty() || loadPassword().isEmpty()) showSettings(); else start();
+        if (prefs.getString("url", "").isEmpty() || loadPassword().isEmpty()) showSettings(); else showHome();
     }
 
     private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
@@ -162,11 +162,11 @@ public class MainActivity extends Activity {
         url = field(settingsBox, "접속 주소 (예: http://123.45.67.89:88)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         password = field(settingsBox, "관리자 웹 접속 암호", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pcName = field(settingsBox, "PC 설명 (Wake on LAN 목록의 이름)", InputType.TYPE_CLASS_TEXT);
-        button(settingsBox, "저장하고 PC 켜기", v -> save());
+        button(settingsBox, "저장", v -> save());
         settingsBox.setVisibility(View.GONE);
         panel.addView(settingsBox);
 
-        retry = button(panel, "PC 켜기 (다시 시도)", v -> leave(this::start));
+        retry = button(panel, "PC 켜기", v -> leave(this::start));
         settings = button(panel, "설정", v -> showSettings());
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
 
@@ -177,8 +177,24 @@ public class MainActivity extends Activity {
             panel.setVisibility(hide ? View.INVISIBLE : View.VISIBLE);
             peek.setText(hide ? "앱 화면으로" : "사이트 화면 보기");
         });
+        peek.setVisibility(View.GONE);
         root.addView(peek, new FrameLayout.LayoutParams(-2, dp(48), Gravity.BOTTOM | Gravity.END));
         setContentView(root);
+    }
+
+    /** 첫 화면: 버튼을 눌러야 접속을 시작한다. */
+    private void showHome() {
+        running = false;
+        run++;
+        status.setText("버튼을 누르면 PC를 켭니다.");
+        hideKeyboard();
+        panel.setVisibility(View.VISIBLE);
+        settingsBox.setVisibility(View.GONE);
+        captchaBox.setVisibility(View.GONE);
+        retry.setText("PC 켜기");
+        retry.setVisibility(View.VISIBLE);
+        settings.setVisibility(View.VISIBLE);
+        peek.setVisibility(View.GONE);
     }
 
     private void showSettings() {
@@ -193,6 +209,7 @@ public class MainActivity extends Activity {
         captchaBox.setVisibility(View.GONE);
         retry.setVisibility(View.GONE);
         settings.setVisibility(View.GONE);
+        peek.setVisibility(View.GONE);
     }
 
     private void save() {
@@ -201,13 +218,14 @@ public class MainActivity extends Activity {
         if (!u.contains("://")) u = "http://" + u;
         prefs.edit().putString("url", u).putString("pc", pcName.getText().toString().trim().isEmpty() ? "내PC" : pcName.getText().toString().trim()).apply();
         savePassword(password.getText().toString());
-        hideKeyboard();
-        start();
+        showHome();
     }
 
     private void start() {
         run++;
         running = true;
+        peek.setVisibility(View.VISIBLE);
+        retry.setText("PC 켜기 (다시 시도)");
         loginTried = sending = sent = false;
         step = "접속";
         screen = "";
