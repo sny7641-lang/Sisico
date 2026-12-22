@@ -352,7 +352,7 @@ public class MainActivity extends Activity {
                     String msg = m instanceof String && !((String) m).isEmpty() ? "\n" + m : "";
                     status.setText("PC 켜기를 눌렀습니다." + msg + "\n로그아웃하는 중…");
                     logout(0, ok -> {
-                        stop("PC 켜기를 눌렀습니다." + msg + (ok ? "\n로그아웃했습니다."
+                        stop("PC 켜기를 눌렀습니다." + msg + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
                                 : "\n로그아웃을 못 했습니다. '사이트 화면 보기'에서 로그아웃해 주세요."));
                         retry.setText("한 번 더 켜기");
                     });
