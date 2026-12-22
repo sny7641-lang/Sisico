@@ -35,7 +35,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 import java.io.InputStream;
@@ -369,8 +368,12 @@ public class MainActivity extends Activity {
     }
 
     private static final class Touch {
-        final String name; final float x, y; final int wait;
-        Touch(String name, float x, float y, int wait) { this.name = name; this.x = x; this.y = y; this.wait = wait; }
+        final String name; final float x, y; final int wait; final boolean fromCenter;
+        Touch(String name, float x, float y, int wait) { this(name, x, y, wait, false); }
+        /** fromCenter: 알림창처럼 화면 가운데에 뜨는 것은 y를 세로 중앙에서 잰다. */
+        Touch(String name, float x, float y, int wait, boolean fromCenter) {
+            this.name = name; this.x = x; this.y = y; this.wait = wait; this.fromCenter = fromCenter;
+        }
     }
 
     // 위치는 GAPD-7500 관리 화면 녹화에서 잰 값 (화면 폭 = 1)
@@ -384,14 +387,16 @@ public class MainActivity extends Activity {
     private static final Touch[] LOG_OUT = {
         new Touch("사람 모양", 0.899f, 0.057f, 1500),
         new Touch("로그아웃", 0.761f, 0.282f, 2000),
+        new Touch("로그아웃 확인", 0.639f, 0.102f, 2000, true),
     };
 
     private void play(Touch[] list, int i, Runnable done) {
         if (i >= list.length) { done.run(); return; }
         Touch t = list[i];
         step = t.name;
-        Toast.makeText(this, t.name, Toast.LENGTH_SHORT).show();
-        tapAt(t.x * web.getWidth(), t.y * web.getWidth());
+        status.setText("진행 중… " + t.name);
+        float y = t.y * web.getWidth() + (t.fromCenter ? web.getHeight() * 0.5f : 0);
+        tapAt(t.x * web.getWidth(), y);
         later(t.wait, () -> play(list, i + 1, done));
     }
 
@@ -407,13 +412,13 @@ public class MainActivity extends Activity {
         captchaBox.setVisibility(View.GONE);
         status.setText("PC 켜는 중…");
         hideKeyboard();
-        showSite(true);
+        showSite(false);   // 사이트는 뒤에 숨긴 채로 누른다
         later(2500, () -> {
             // 로그인 직후 알림창의 '확인' 자리 (알림창이 없으면 아무 일도 없는 곳)
             tapAt(web.getWidth() * 0.5f, web.getHeight() * 0.5f + web.getWidth() * 0.19f);
             later(1500, () -> play(TO_PC_ON, 0, () -> logout(0, ok -> {
                 showSite(false);
-                stop("PC 켜기까지 순서대로 눌렀습니다.\nPC가 켜졌는지 확인하세요."
+                stop("PC 켜기를 눌렀습니다."
                         + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
                         : "\n로그아웃을 확인하지 못했습니다. '사이트 화면 보기'에서 확인해 주세요."));
                 retry.setText("한 번 더 켜기");
@@ -423,14 +428,11 @@ public class MainActivity extends Activity {
 
     /** 로그아웃하지 않으면 공유기가 10분간 재접속을 막는다. 로그인 화면이 보이면 성공. */
     private void logout(int tries, Result done) {
-        play(LOG_OUT, 0, () -> js("confirm", null, x -> {
-            tap(x);
-            later(1500, () -> js("state", null, value -> {
+        play(LOG_OUT, 0, () -> js("state", null, value -> {
                 String st = value instanceof JSONObject ? ((JSONObject) value).optString("s") : "";
                 if (st.equals("login")) { loggedIn = false; done.on(true); }
                 else if (tries >= 2) done.on(false);
                 else logout(tries + 1, done);
-            }));
         }));
     }
 
