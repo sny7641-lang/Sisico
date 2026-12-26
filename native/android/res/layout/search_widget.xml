@@ -1,28 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One cell, looking like an app icon: round button with a label under it -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/search_widget_bg"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingStart="18dp"
-    android:paddingEnd="18dp">
+    android:gravity="center"
+    android:orientation="vertical">
 
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:maxLines="1"
-        android:text="단어 검색"
-        android:textColor="#5b6b70"
-        android:textSize="16sp" />
+    <ImageView
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/search_widget_bg"
+        android:contentDescription="@string/search_widget_name"
+        android:padding="13dp"
+        android:src="@drawable/search_widget_icon" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Sisico"
-        android:textColor="#0f6b66"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:shadowColor="#99000000"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:text="단어 검색"
+        android:textColor="#ffffff"
+        android:textSize="12sp" />
 </LinearLayout>
