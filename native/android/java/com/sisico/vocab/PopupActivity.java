@@ -1,11 +1,14 @@
 package com.sisico.vocab;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.view.Gravity;
@@ -19,6 +22,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -32,6 +36,8 @@ public class PopupActivity extends Activity {
     private static final int INK = Color.parseColor("#17262b");
     private static final int MUTED = Color.parseColor("#5b6b70");
     private static final int ACCENT = Color.parseColor("#0f6b66");
+
+    private static final int SPEECH = 1;
 
     private final ExecutorService net = Executors.newSingleThreadExecutor();
     private EditText input;
@@ -64,6 +70,11 @@ public class PopupActivity extends Activity {
         bar.addView(button("검색", this::search));
         root.addView(bar);
 
+        LinearLayout mics = new LinearLayout(this);
+        mics.addView(button("🎤 영어로 말하기", () -> listen("en-US")), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        mics.addView(button("🎤 한국어로 말하기", () -> listen("ko-KR")), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        root.addView(mics);
+
         results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         ScrollView scroll = new ScrollView(this);
@@ -77,6 +88,29 @@ public class PopupActivity extends Activity {
                 | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         input.requestFocus();
         tts = new TextToSpeech(this, status -> ttsReady = status == TextToSpeech.SUCCESS && tts.setLanguage(Locale.US) >= 0);
+    }
+
+    /** Android's speech window: no microphone permission is needed for this */
+    private void listen(String language) {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
+        try {
+            startActivityForResult(intent, SPEECH);
+        } catch (ActivityNotFoundException e) {
+            message("이 휴대폰에서 음성인식을 사용할 수 없어요.");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != SPEECH || result != RESULT_OK || data == null) return;
+        ArrayList<String> said = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (said == null || said.isEmpty()) return;
+        input.setText(said.get(0));
+        input.setSelection(input.length());
+        search();
     }
 
     private void search() {

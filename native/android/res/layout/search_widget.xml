@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One cell, looking like an app icon: round button with a label under it -->
+<!-- One cell, looking like an app icon: the logo being drawn (app icons cannot move, a widget can) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
@@ -7,13 +7,48 @@
     android:gravity="center"
     android:orientation="vertical">
 
-    <ImageView
-        android:layout_width="52dp"
-        android:layout_height="52dp"
+    <ViewFlipper
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:autoStart="true"
         android:background="@drawable/search_widget_bg"
         android:contentDescription="@string/search_widget_name"
-        android:padding="13dp"
-        android:src="@drawable/search_widget_icon" />
+        android:flipInterval="120"
+        android:padding="3dp">
+
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_0" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_1" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_2" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_3" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_4" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_5" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_6" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sisico_frame_7" />
+    </ViewFlipper>
 
     <TextView
         android:layout_width="wrap_content"
@@ -23,7 +58,7 @@
         android:shadowColor="#99000000"
         android:shadowDy="1"
         android:shadowRadius="3"
-        android:text="단어 검색"
+        android:text="시시코단어장"
         android:textColor="#ffffff"
-        android:textSize="12sp" />
+        android:textSize="11sp" />
 </LinearLayout>

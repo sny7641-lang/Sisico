@@ -2,15 +2,16 @@
   "name": "sisico-vocab",
   "version": "1.0.0",
   "private": true,
-  "description": "Sisico 단어장 - English vocabulary study app",
+  "description": "시시코단어장 - English vocabulary study app",
   "scripts": {
     "android:add": "cap add android",
     "android:sync": "cap sync android",
-    "android:icons": "capacitor-assets generate --android --iconBackgroundColor '#0f6b66' --splashBackgroundColor '#e9efee'",
+    "android:icons": "capacitor-assets generate --android --iconBackgroundColor '#ffffff' --splashBackgroundColor '#e9efee'",
     "build:claude": "esbuild src/claude-lookup.js --bundle --minify --format=iife --global-name=SisicoClaude --target=es2020 --outfile=www/claude-lookup.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
+    "@capacitor-community/speech-recognition": "^6.0.1",
     "@capacitor-community/text-to-speech": "4.1.1",
     "@capacitor/android": "6.2.1",
     "@capacitor/browser": "^6.0.6",

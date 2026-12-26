@@ -2,13 +2,13 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>Sisico 단어장</title>
+<title>시시코단어장</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#e9efee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0d171a" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Sisico 단어장">
+<meta name="apple-mobile-web-app-title" content="시시코단어장">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -204,6 +204,9 @@ details[open] summary { margin-bottom: 10px; }
 .results mark { background: var(--marker); color: #13242b; border-radius: 2px; padding: 0 1px; }
 .results .more { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 14px; }
 .results .more .example { font-size: 16px; }
+h1 .logo { width: 44px; height: 44px; border-radius: 10px; vertical-align: middle; margin-right: 10px; }
+.mic-row { display: flex; gap: 8px; margin-top: 8px; }
+.mic-row[hidden] { display: none; }
 .naver-box { display: flex; flex-direction: column; gap: 8px; background: var(--paper); border: 1px solid var(--accent); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
 .naver-box .nv-title { margin: 0; font-weight: 500; }
 .naver-box textarea { padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -228,7 +231,7 @@ a.btn.primary { color: var(--accent-ink); }
 <div class="wrap">
   <header>
     <div class="brand">
-      <h1><span>Sisico</span> 단어장</h1>
+      <h1><img class="logo" src="logo.gif" alt=""><span>시시코</span>단어장</h1>
       <p>카드로 외우고, 퀴즈로 확인하는 영어 단어 공부</p>
     </div>
     <div class="stats" aria-label="학습 현황">
@@ -272,6 +275,10 @@ a.btn.primary { color: var(--accent-ink); }
   <section id="view-search" hidden>
     <div class="search-box">
       <input class="search" id="q" type="search" placeholder="영어 단어나 한국어 뜻을 입력하세요" aria-label="단어 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <div class="mic-row" id="mic-row" hidden>
+        <button class="btn small" type="button" data-mic="en-US">🎤 영어로 말하기</button>
+        <button class="btn small" type="button" data-mic="ko-KR">🎤 한국어로 말하기</button>
+      </div>
       <p class="muted search-meta" id="q-meta"></p>
     </div>
     <form class="naver-box" id="nv-box" hidden>
@@ -1306,6 +1313,26 @@ a.btn.primary { color: var(--accent-ink); }
     }).catch(function () {}).then(function () { importing = false; });
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) importWidgetWords(); });
+
+  /* ---------- Voice search (installed app): Android's own speech window ---------- */
+  (function () {
+    var sr = capPlugin("SpeechRecognition");
+    if (!sr) return;
+    $("mic-row").hidden = false;
+    $("mic-row").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-mic]"); if (!b) return;
+      sr.requestPermissions().then(function (p) {
+        if (p && p.speechRecognition !== "granted") { toast("마이크 권한을 허용해야 음성으로 찾을 수 있어요"); return; }
+        return sr.start({ language: b.dataset.mic, popup: true, partialResults: false, maxResults: 1 }).then(function (r) {
+          var said = r && r.matches && r.matches[0]; if (!said) return;
+          $("q").value = said; openKey = null; renderSearch();
+        });
+      }).catch(function (err) {
+        // Closing the speech window without saying anything is reported as result code 0
+        if (String(err && err.message) !== "0") toast("음성인식을 사용할 수 없어요");
+      });
+    });
+  })();
 
   var startTab = "cards";
   try { startTab = sessionStorage.getItem(KEY + "-tab") || "cards"; } catch (e) {}
