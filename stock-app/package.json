@@ -1,0 +1,12 @@
+{
+  "name": "stock-alert",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": { "test": "node --test test/*.test.js" },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1",
+    "@capacitor/local-notifications": "^6.1.0"
+  },
+  "devDependencies": { "@capacitor/cli": "6.2.1" }
+}

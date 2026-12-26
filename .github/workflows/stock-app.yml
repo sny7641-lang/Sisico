@@ -1,0 +1,57 @@
+name: Build stock app APK
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["stock-app/**", ".github/workflows/stock-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: stock-app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - run: npm test
+      - name: Create Android project
+        run: |
+          npx cap add android
+          # 사무실 PC에 http로 접속할 수 있게 허용
+          sed -i 's|<application|<application android:usesCleartextTraffic="true"|' android/app/src/main/AndroidManifest.xml
+          grep -q usesCleartextTraffic android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1\b/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
+          npx cap sync android
+          cp -r res/. android/app/src/main/res/
+      - name: Build APK
+        run: |
+          cd android && chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/assets/debug.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android
+          cp app/build/outputs/apk/debug/app-debug.apk ../stock-alert.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: stock-latest
+          name: 주도주 알리미 (최신 빌드)
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          body: |
+            휴대폰에서 stock-alert.apk 를 내려받아 설치하세요.
+            빌드 커밋: ${{ github.sha }}
+          files: stock-app/stock-alert.apk
