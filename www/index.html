@@ -274,7 +274,7 @@ a.btn.primary { color: var(--accent-ink); }
   <!-- List -->
   <section id="view-search" hidden>
     <div class="search-box">
-      <input class="search" id="q" type="search" placeholder="영어 단어나 한국어 뜻을 입력하세요" aria-label="단어 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <input class="search" id="q" type="search" placeholder="단어나 문장을 입력하세요" aria-label="단어 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
       <div class="mic-row" id="mic-row" hidden>
         <button class="btn small" type="button" data-mic="en-US">🎤 영어로 말하기</button>
         <button class="btn small" type="button" data-mic="ko-KR">🎤 한국어로 말하기</button>
@@ -357,7 +357,7 @@ a.btn.primary { color: var(--accent-ink); }
           <p><b>예문</b>: 한국어 번역이 함께 나오는 예문은 <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> 문장입니다 (CC BY 2.0 FR, manythings.org 정리본). 나머지 예문과 모든 단어의 한국어 뜻은 앱에서 직접 작성했습니다.</p>
           <p><b>일상 회화</b>: 자주 쓰는 표현을 직접 골라 정리했습니다.</p>
           <p><b>Claude 사전</b>: 검색 탭에서 Claude에게 물어본 단어의 뜻·예문은 Anthropic의 Claude가 만든 것이며 틀릴 수 있습니다. 한 번 찾은 단어는 기기에 저장됩니다.</p>
-          <p><b>검색 사전</b>: 한국어 위키낱말사전의 영어 표제어 뜻풀이 약 1만 5천 개(가장 먼저 보여 줌), 영어 위키낱말사전(<a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a>)의 한국어 번역 약 2만 6천 개(둘 다 <a href="https://kaikki.org" target="_blank" rel="noopener">kaikki.org</a> 추출본, CC BY-SA 4.0)와 <a href="https://github.com/garfieldnate/kengdic" target="_blank" rel="noopener">Kengdic</a>(MPL 2.0) 약 6만 9천 개를 합쳐 기기 안에서 검색합니다. 둘 다 없는 단어는 인터넷이 연결돼 있으면 <a href="https://dictionaryapi.dev" target="_blank" rel="noopener">Free Dictionary API</a>의 영어 뜻과 <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a>의 한국어 기계 번역을 무료로 보여 줍니다. 설치한 안드로이드 앱에서는 검색할 때마다 검색어를 네이버 사전에 보내 뜻을 바로 보여 줍니다. 네이버 사전 버튼은 네이버 사전 웹페이지를 앱 안에서 열고, 거기서 복사한 뜻을 내 단어로 저장할 수 있게 합니다.</p>
+          <p><b>검색 사전</b>: 한국어 위키낱말사전의 영어 표제어 뜻풀이 약 1만 5천 개(가장 먼저 보여 줌), 영어 위키낱말사전(<a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a>)의 한국어 번역 약 2만 6천 개(둘 다 <a href="https://kaikki.org" target="_blank" rel="noopener">kaikki.org</a> 추출본, CC BY-SA 4.0)와 <a href="https://github.com/garfieldnate/kengdic" target="_blank" rel="noopener">Kengdic</a>(MPL 2.0) 약 6만 9천 개를 합쳐 기기 안에서 검색합니다. 둘 다 없는 단어는 인터넷이 연결돼 있으면 <a href="https://dictionaryapi.dev" target="_blank" rel="noopener">Free Dictionary API</a>의 영어 뜻과 <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a>의 한국어 기계 번역을 무료로 보여 줍니다. 문장을 입력하면 그 문장을 구글 번역에 보내 번역을 보여 줍니다. 설치한 안드로이드 앱에서는 검색할 때마다 검색어를 네이버 사전에 보내 뜻을 바로 보여 줍니다. 네이버 사전 버튼은 네이버 사전 웹페이지를 앱 안에서 열고, 거기서 복사한 뜻을 내 단어로 저장할 수 있게 합니다.</p>
         </div>
       </details>
     </div>
@@ -983,6 +983,37 @@ a.btn.primary { color: var(--accent-ink); }
         naverBtn(e.word, "btn small", "네이버에서 자세히") + '</div>');
     }).join("");
   }
+  /* ---------- Sentences are translated on the spot (Google Translate's free web endpoint) ---------- */
+  var trans = {};
+  function isSentence(q) {
+    var n = q.split(/\s+/).length;
+    return n >= (/[가-힣]/.test(q) ? 2 : 3) || (n >= 2 && /[.?!]$/.test(q));
+  }
+  function renderTranslation(text) {
+    var wrap = function (body) { return '<li class="online"><div class="more" style="padding-top:12px">' + body + '</div></li>'; };
+    var ko = /[가-힣]/.test(text), t = trans[text];
+    if (t === undefined) {
+      trans[text] = null;
+      setTimeout(function () {
+        var same = function () { return $("q").value.trim() === text; };
+        if (!same()) { delete trans[text]; return; }
+        var done = function (r) { trans[text] = r; if (same()) renderSearch(); };
+        fetch("https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=" + (ko ? "ko&tl=en" : "en&tl=ko") + "&q=" + encodeURIComponent(text))
+          .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json(); })
+          .then(function (d) {
+            var out = (d[0] || []).map(function (x) { return x[0] || ""; }).join("").trim();
+            done(out ? { text: out } : { failed: true });
+          }).catch(function () { done({ failed: true }); });
+      }, 600);
+    }
+    if (!t) return wrap('<p class="muted" style="margin:0">번역하는 중이에요…</p>');
+    if (t.failed) return wrap('<p class="muted" style="margin:0">번역하지 못했어요. 인터넷을 확인해 주세요.</p>' +
+      '<div class="row"><button class="btn small" data-transretry="1">다시 번역</button></div>');
+    return wrap('<div class="row spread"><span class="muted" style="font-size:13px">' + (ko ? "한국어 → 영어" : "영어 → 한국어") + '</span><span class="chip">자동 번역 · 구글</span></div>' +
+      '<p class="dict-ko" style="font-size:17px"><b>' + esc(t.text) + '</b></p>' +
+      '<div class="row"><button class="btn small" data-say="' + esc(ko ? t.text : text) + '">영어 듣기</button>' +
+      '<button class="btn small" data-copy="' + esc(t.text) + '">번역 복사</button></div>');
+  }
   function findItem(key) { return lastHits.filter(function (x) { return x.key === key; })[0]; }
   function renderSearch() {
     var raw = $("q").value.trim(), q = raw.toLowerCase();
@@ -1029,12 +1060,15 @@ a.btn.primary { color: var(--accent-ink); }
     var html = lastHits.map(renderHit).join("");
     var english = !korean && /^[a-z][a-z' -]*$/.test(q);
     // In the installed app Naver is asked for every search; the free online sources are only for when it has nothing
-    var nv = naverResult(q), found = !!(nv && nv.list && nv.list.length);
+    var sentence = isSentence(raw);
+    // Long sentences are not dictionary headwords, so only the translation is asked for
+    var nv = q.split(/\s+/).length > 5 ? undefined : naverResult(q), found = !!(nv && nv.list && nv.list.length);
     // Also look online when the only offline entry is a weak Kengdic one
-    if (english && (!exact || hits[0][1].weak) && (nv === undefined || (nv && !found))) html = renderOnline(q) + html;
+    if (english && !sentence && (!exact || hits[0][1].weak) && (nv === undefined || (nv && !found))) html = renderOnline(q) + html;
     // Offer Claude unless the word is already a full entry (deck word, own word or an earlier Claude answer)
-    if (english && !(exact && hits[0][1].app) && canAsk()) html = renderAsk(q) + html;
-    if (nv === null || (nv && (found || nv.failed))) html = renderNaver(q, nv) + html;
+    if (english && !sentence && !(exact && hits[0][1].app) && canAsk()) html = renderAsk(q) + html;
+    if (sentence) html = renderTranslation(raw) + html;
+    if (nv === null || (nv && (found || (nv.failed && !sentence)))) html = renderNaver(q, nv) + html;
     if (!html) {
       html = '<li class="empty" style="border:1px dashed var(--line);margin-top:8px"><h2>‘' + esc(raw) + '’ 없음</h2>' +
         '<p class="muted">앱 안의 사전에 없는 말이에요.</p><div class="row" style="justify-content:center">' +
@@ -1263,6 +1297,12 @@ a.btn.primary { color: var(--accent-ink); }
     var t = e.target.closest("button"); if (!t) return;
     if (t.dataset.say) { speak(t.dataset.say); return; }
     if (t.dataset.naver) { openNaver(t.dataset.naver); return; }
+    if (t.dataset.transretry) { delete trans[$("q").value.trim()]; renderSearch(); return; }
+    if (t.dataset.copy) {
+      var cb = capPlugin("Clipboard"), text = t.dataset.copy;
+      (cb ? cb.write({ string: text }) : navigator.clipboard.writeText(text)).then(function () { toast("복사했어요"); }, function () { toast("복사하지 못했어요"); });
+      return;
+    }
     if (t.dataset.naverretry) { delete naver[t.dataset.naverretry]; renderSearch(); return; }
     if (t.dataset.addnaver) {
       var r = naver[$("q").value.trim().toLowerCase()], n = r && r.list && r.list[t.dataset.addnaver]; if (!n) return;

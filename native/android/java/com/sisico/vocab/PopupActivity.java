@@ -2,6 +2,8 @@ package com.sisico.vocab;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -56,7 +58,7 @@ public class PopupActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         input = new EditText(this);
-        input.setHint("단어 검색");
+        input.setHint("단어나 문장");
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -117,6 +119,10 @@ public class PopupActivity extends Activity {
         final String q = input.getText().toString().trim();
         if (q.isEmpty()) return;
         final int mine = ++latest;
+        if (NaverDict.isSentence(q)) {
+            translate(q, mine);
+            return;
+        }
         message("네이버 사전에서 ‘" + q + "’ 뜻을 찾는 중이에요…");
         net.execute(() -> {
             List<NaverDict.Entry> found = null;
@@ -131,6 +137,40 @@ public class PopupActivity extends Activity {
                 if (list == null) message("네이버 사전에 연결하지 못했어요. 인터넷을 확인하고 다시 검색해 주세요.");
                 else if (list.isEmpty()) message("‘" + q + "’ 뜻을 찾지 못했어요. 철자를 확인해 주세요.");
                 else show(list);
+            });
+        });
+    }
+
+    private void translate(String q, int mine) {
+        message("번역하는 중이에요…");
+        net.execute(() -> {
+            String found = "";
+            try {
+                found = NaverDict.translate(q);
+            } catch (Exception e) {
+                // shown below as a connection problem
+            }
+            final String out = found;
+            runOnUiThread(() -> {
+                if (mine != latest || isFinishing()) return;
+                if (out.isEmpty()) {
+                    message("번역하지 못했어요. 인터넷을 확인하고 다시 검색해 주세요.");
+                    return;
+                }
+                boolean ko = NaverDict.isKorean(q);
+                results.removeAllViews();
+                ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(), 0);
+                results.addView(label((ko ? "한국어 → 영어" : "영어 → 한국어") + " · 구글 자동 번역", 13, MUTED));
+                TextView answer = label(out, 18, INK);
+                answer.setTextIsSelectable(true);
+                results.addView(answer);
+                LinearLayout row = new LinearLayout(this);
+                row.addView(button("영어 듣기", () -> {
+                    if (ttsReady) tts.speak(ko ? out : q, TextToSpeech.QUEUE_FLUSH, null, "sentence");
+                }));
+                row.addView(button("번역 복사", () -> ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE))
+                        .setPrimaryClip(ClipData.newPlainText("번역", out))));
+                results.addView(row);
             });
         });
     }

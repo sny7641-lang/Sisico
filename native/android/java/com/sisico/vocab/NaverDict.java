@@ -40,9 +40,33 @@ final class NaverDict {
 
     static List<Entry> search(String query) throws IOException, JSONException {
         String q = query.trim().toLowerCase();
-        URL url = new URL("https://en.dict.naver.com/api3/enko/search?m=mobile&lang=ko&query=" + URLEncoder.encode(q, "UTF-8"));
-        HttpURLConnection c = (HttpURLConnection) url.openConnection();
-        c.setRequestProperty("Referer", "https://en.dict.naver.com/");
+        return parse(get("https://en.dict.naver.com/api3/enko/search?m=mobile&lang=ko&query=" + URLEncoder.encode(q, "UTF-8"),
+                "https://en.dict.naver.com/"), q);
+    }
+
+    static boolean isKorean(String s) {
+        return s.matches("(?s).*[가-힣].*");
+    }
+
+    /** Same rule as isSentence() in www/index.html */
+    static boolean isSentence(String q) {
+        int n = q.trim().split("\\s+").length;
+        return n >= (isKorean(q) ? 2 : 3) || (n >= 2 && q.trim().matches(".*[.?!]$"));
+    }
+
+    /** Korean goes to English, everything else to Korean (Google Translate's free web endpoint) */
+    static String translate(String text) throws IOException, JSONException {
+        String pair = isKorean(text) ? "sl=ko&tl=en" : "sl=en&tl=ko";
+        JSONArray parts = new JSONArray(get("https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&" + pair
+                + "&q=" + URLEncoder.encode(text, "UTF-8"), null)).getJSONArray(0);
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < parts.length(); i++) out.append(parts.getJSONArray(i).optString(0));
+        return out.toString().trim();
+    }
+
+    private static String get(String address, String referer) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+        if (referer != null) c.setRequestProperty("Referer", referer);
         c.setConnectTimeout(6000);
         c.setReadTimeout(6000);
         try {
@@ -51,7 +75,7 @@ final class NaverDict {
                 ByteArrayOutputStream buf = new ByteArrayOutputStream();
                 byte[] b = new byte[8192];
                 for (int n; (n = in.read(b)) > 0; ) buf.write(b, 0, n);
-                return parse(buf.toString("UTF-8"), q);
+                return buf.toString("UTF-8");
             }
         } finally {
             c.disconnect();
