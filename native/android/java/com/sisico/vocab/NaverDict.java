@@ -66,6 +66,8 @@ final class NaverDict {
 
     private static String get(String address, String referer) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+        // Google answers Android's default "Dalvik/..." agent with a block page, so identify as a mobile browser
+        c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36");
         if (referer != null) c.setRequestProperty("Referer", referer);
         c.setConnectTimeout(6000);
         c.setReadTimeout(6000);
