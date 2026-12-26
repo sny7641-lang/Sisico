@@ -350,7 +350,7 @@ a.btn.primary { color: var(--accent-ink); }
           <p><b>예문</b>: 한국어 번역이 함께 나오는 예문은 <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> 문장입니다 (CC BY 2.0 FR, manythings.org 정리본). 나머지 예문과 모든 단어의 한국어 뜻은 앱에서 직접 작성했습니다.</p>
           <p><b>일상 회화</b>: 자주 쓰는 표현을 직접 골라 정리했습니다.</p>
           <p><b>Claude 사전</b>: 검색 탭에서 Claude에게 물어본 단어의 뜻·예문은 Anthropic의 Claude가 만든 것이며 틀릴 수 있습니다. 한 번 찾은 단어는 기기에 저장됩니다.</p>
-          <p><b>검색 사전</b>: 한국어 위키낱말사전의 영어 표제어 뜻풀이 약 1만 5천 개(가장 먼저 보여 줌), 영어 위키낱말사전(<a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a>)의 한국어 번역 약 2만 6천 개(둘 다 <a href="https://kaikki.org" target="_blank" rel="noopener">kaikki.org</a> 추출본, CC BY-SA 4.0)와 <a href="https://github.com/garfieldnate/kengdic" target="_blank" rel="noopener">Kengdic</a>(MPL 2.0) 약 6만 9천 개를 합쳐 기기 안에서 검색합니다. 둘 다 없는 단어는 인터넷이 연결돼 있으면 <a href="https://dictionaryapi.dev" target="_blank" rel="noopener">Free Dictionary API</a>의 영어 뜻과 <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a>의 한국어 기계 번역을 무료로 보여 줍니다. 네이버 사전 버튼은 네이버 사전 웹페이지를 앱 안에서 열고, 거기서 직접 복사한 뜻을 내 단어로 저장할 수 있게 합니다 (자동으로 가져오지는 않습니다).</p>
+          <p><b>검색 사전</b>: 한국어 위키낱말사전의 영어 표제어 뜻풀이 약 1만 5천 개(가장 먼저 보여 줌), 영어 위키낱말사전(<a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a>)의 한국어 번역 약 2만 6천 개(둘 다 <a href="https://kaikki.org" target="_blank" rel="noopener">kaikki.org</a> 추출본, CC BY-SA 4.0)와 <a href="https://github.com/garfieldnate/kengdic" target="_blank" rel="noopener">Kengdic</a>(MPL 2.0) 약 6만 9천 개를 합쳐 기기 안에서 검색합니다. 둘 다 없는 단어는 인터넷이 연결돼 있으면 <a href="https://dictionaryapi.dev" target="_blank" rel="noopener">Free Dictionary API</a>의 영어 뜻과 <a href="https://mymemory.translated.net" target="_blank" rel="noopener">MyMemory</a>의 한국어 기계 번역을 무료로 보여 줍니다. 설치한 안드로이드 앱에서는 검색할 때마다 검색어를 네이버 사전에 보내 뜻을 바로 보여 줍니다. 네이버 사전 버튼은 네이버 사전 웹페이지를 앱 안에서 열고, 거기서 복사한 뜻을 내 단어로 저장할 수 있게 합니다.</p>
         </div>
       </details>
     </div>
@@ -908,6 +908,74 @@ a.btn.primary { color: var(--accent-ink); }
   }
   function naverUrl(word) { return "https://en.dict.naver.com/#/search?query=" + encodeURIComponent(word); }
   var openKey = null, lastHits = [], online = {};
+
+  /* ---------- Naver dictionary results inside the search tab (installed app only) ----------
+     A web page may not read Naver's answer (no CORS), so this goes through Capacitor's native HTTP. */
+  var naver = {};
+  function naverText(html) {
+    var t = new DOMParser().parseFromString(String(html || ""), "text/html").body.textContent || "";
+    return t.replace(/\s*\(→[^()]*(\([^()]*\)[^()]*)*\)/g, "").replace(/\s+/g, " ").trim();
+  }
+  function parseNaver(data, q) {
+    if (typeof data === "string") data = JSON.parse(data);
+    var all = data.searchResultMap.searchResultListMap.WORD.items || [];
+    var list = all.map(function (it) {
+      var word = naverText(it.expEntry), phon = (it.searchPhoneticSymbolList || [])[0];
+      return {
+        word: word, source: it.sourceDictnameKO || "", ipa: (phon && phon.symbolValue) || "",
+        exact: it.matchType === "exact:entry" || (it.matchType === "exact:subEntry" && (word.indexOf(" ") < 0 || word.toLowerCase() === q)),
+        senses: (it.meansCollector || []).map(function (m) {
+          return { pos: m.partOfSpeech || "", means: (m.means || []).map(function (x) { return naverText(x.value); }).filter(Boolean).slice(0, 4) };
+        }).filter(function (m) { return m.means.length; })
+      };
+    }).filter(function (e) { return e.exact && e.senses.length; });
+    // Stay with the dictionary of the best match, so names and web-collected entries don't pile up under it
+    return list.filter(function (e) { return e.source === list[0].source; }).slice(0, 3);
+  }
+  // null while loading; otherwise { list: [...] } or { failed: true }
+  function naverResult(q) {
+    var http = capPlugin("CapacitorHttp");
+    if (!http) return undefined;
+    if (naver[q] !== undefined) return naver[q];
+    naver[q] = null;
+    setTimeout(function () {
+      var same = function () { return $("q").value.trim().toLowerCase() === q; };
+      if (!same()) { delete naver[q]; return; }
+      var done = function (r) { naver[q] = r; if (same()) renderSearch(); };
+      http.get({
+        url: "https://en.dict.naver.com/api3/enko/search?m=mobile&lang=ko&query=" + encodeURIComponent(q),
+        headers: { Referer: "https://en.dict.naver.com/" },
+        connectTimeout: 6000, readTimeout: 6000
+      }).then(function (r) {
+        if (r.status !== 200) throw new Error("status " + r.status);
+        done({ list: parseNaver(r.data, q) });
+      }).catch(function () { done({ failed: true }); });
+    }, 400);
+    return null;
+  }
+  function naverMeaning(e) {
+    var out = [];
+    e.senses.forEach(function (s) { s.means.slice(0, 2).forEach(function (m) { if (out.length < 4) out.push(m); }); });
+    return out.join(", ").slice(0, 200);
+  }
+  function renderNaver(q, r) {
+    var wrap = function (body) { return '<li class="online"><div class="more" style="padding-top:12px">' + body + '</div></li>'; };
+    if (r === null) return wrap('<p class="muted" style="margin:0">네이버 사전에서 ‘' + esc(q) + '’ 뜻을 찾는 중이에요…</p>');
+    if (r.failed) return wrap('<p class="muted" style="margin:0">네이버 사전에 연결하지 못했어요. 앱 안의 사전 결과를 보여 드려요.</p>' +
+      '<div class="row"><button class="btn small" data-naverretry="' + esc(q) + '">다시 찾기</button></div>');
+    return r.list.map(function (e, i) {
+      return wrap('<div class="row spread"><span class="hw">' + esc(e.word) + (e.ipa ? ' <span class="mono muted" style="font-size:13px">[' + esc(e.ipa) + ']</span>' : '') +
+        '</span><span class="chip">네이버 사전</span></div>' +
+        e.senses.map(function (s) {
+          return (s.pos ? '<p class="muted" style="margin:0;font-size:13px">' + esc(s.pos) + '</p>' : '') +
+            '<ol class="senses">' + s.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol>';
+        }).join("") +
+        '<div class="row"><button class="btn small" data-say="' + esc(e.word) + '">발음 듣기</button>' +
+        (studying(e.word.toLowerCase()).length ? '<span class="muted" style="font-size:13px">학습 중</span>'
+          : '<button class="btn small primary" data-addnaver="' + i + '">내 단어에 추가</button>') +
+        naverBtn(e.word, "btn small", "네이버에서 자세히") + '</div>');
+    }).join("");
+  }
   function findItem(key) { return lastHits.filter(function (x) { return x.key === key; })[0]; }
   function renderSearch() {
     var raw = $("q").value.trim(), q = raw.toLowerCase();
@@ -953,10 +1021,13 @@ a.btn.primary { color: var(--accent-ink); }
     var exact = hits.length && (hits[0][1].key === q || hits[0][1].formOf === q);
     var html = lastHits.map(renderHit).join("");
     var english = !korean && /^[a-z][a-z' -]*$/.test(q);
+    // In the installed app Naver is asked for every search; the free online sources are only for when it has nothing
+    var nv = naverResult(q), found = !!(nv && nv.list && nv.list.length);
     // Also look online when the only offline entry is a weak Kengdic one
-    if (english && (!exact || hits[0][1].weak)) html = renderOnline(q) + html;
+    if (english && (!exact || hits[0][1].weak) && (nv === undefined || (nv && !found))) html = renderOnline(q) + html;
     // Offer Claude unless the word is already a full entry (deck word, own word or an earlier Claude answer)
     if (english && !(exact && hits[0][1].app) && canAsk()) html = renderAsk(q) + html;
+    if (nv === null || (nv && (found || nv.failed))) html = renderNaver(q, nv) + html;
     if (!html) {
       html = '<li class="empty" style="border:1px dashed var(--line);margin-top:8px"><h2>‘' + esc(raw) + '’ 없음</h2>' +
         '<p class="muted">앱 안의 사전에 없는 말이에요.</p><div class="row" style="justify-content:center">' +
@@ -1185,6 +1256,13 @@ a.btn.primary { color: var(--accent-ink); }
     var t = e.target.closest("button"); if (!t) return;
     if (t.dataset.say) { speak(t.dataset.say); return; }
     if (t.dataset.naver) { openNaver(t.dataset.naver); return; }
+    if (t.dataset.naverretry) { delete naver[t.dataset.naverretry]; renderSearch(); return; }
+    if (t.dataset.addnaver) {
+      var r = naver[$("q").value.trim().toLowerCase()], n = r && r.list && r.list[t.dataset.addnaver]; if (!n) return;
+      state.words.push(makeWord(n.word, n.senses[0].pos, naverMeaning(n), ""));
+      save(); renderStats(); renderSearch(); toast("‘" + n.word + "’ 내 단어에 추가했어요");
+      return;
+    }
     if (t.dataset.ask) { askClaude(t.dataset.ask); return; }
     if (t.dataset.addonline) {
       var w = t.dataset.addonline, o = online[w]; if (!o || !o.ko) return;
