@@ -1281,9 +1281,36 @@ a.btn.primary { color: var(--accent-ink); }
     if (t.dataset.k) { openKey = openKey === t.dataset.k ? null : t.dataset.k; renderSearch(); }
   });
 
+  /* ---------- Words saved from the home screen widget ---------- */
+  var importing = false;
+  function importWidgetWords() {
+    var prefs = capPlugin("Preferences");
+    if (!prefs || importing) return;
+    importing = true;
+    prefs.get({ key: "widget_queue" }).then(function (r) {
+      var queue = JSON.parse((r && r.value) || "[]");
+      if (!queue.length) return;
+      var added = 0;
+      queue.forEach(function (w) {
+        if (!w || !w.word || !w.meaning || exists(w.word)) return;
+        state.words.push(makeWord(w.word, w.pos || "", w.meaning, "")); added++;
+      });
+      save();
+      return prefs.remove({ key: "widget_queue" }).then(function () {
+        if (!added) return;
+        renderStats(); renderScope();
+        if (!$("view-list").hidden) renderList();
+        if (!$("view-search").hidden) renderSearch();
+        toast("위젯에서 저장한 단어 " + added + "개를 넣었어요");
+      });
+    }).catch(function () {}).then(function () { importing = false; });
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) importWidgetWords(); });
+
   var startTab = "cards";
   try { startTab = sessionStorage.getItem(KEY + "-tab") || "cards"; } catch (e) {}
   show(startTab);
+  importWidgetWords();
 })();
 </script>
 <script>

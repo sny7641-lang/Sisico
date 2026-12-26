@@ -3,7 +3,7 @@ name: Build Android APK
 on:
   push:
     branches: ["**"]
-    paths: ["www/**", "src/**", "assets/**", "package.json", "package-lock.json", "capacitor.config.json", ".github/workflows/android.yml"]
+    paths: ["www/**", "src/**", "native/**", "tools/add_widget.py", "assets/**", "package.json", "package-lock.json", "capacitor.config.json", ".github/workflows/android.yml"]
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,7 @@ jobs:
           npx cap add android
           npm run android:icons
           npx cap sync android
+          python3 tools/add_widget.py
 
       # Sign every build with the same key (assets/debug.keystore) so a new APK installs
       # over the old one and keeps your words.
