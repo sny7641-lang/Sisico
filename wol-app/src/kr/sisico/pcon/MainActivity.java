@@ -172,11 +172,11 @@ public class MainActivity extends Activity {
         root.addView(panel, new FrameLayout.LayoutParams(-1, -1));
 
         peek = new Button(this);
-        peek.setText("사이트 화면 보기");
+        peek.setText("실행 화면 보기");
         peek.setOnClickListener(v -> {
             boolean hide = panel.getVisibility() == View.VISIBLE;
             panel.setVisibility(hide ? View.INVISIBLE : View.VISIBLE);
-            peek.setText(hide ? "앱 화면으로" : "사이트 화면 보기");
+            peek.setText(hide ? "실행 화면 숨기기" : "실행 화면 보기");
         });
         peek.setVisibility(View.GONE);
         root.addView(peek, new FrameLayout.LayoutParams(-2, dp(48), Gravity.BOTTOM | Gravity.END));
@@ -245,7 +245,7 @@ public class MainActivity extends Activity {
         retry.setVisibility(View.GONE);
         settings.setVisibility(View.VISIBLE);
         panel.setVisibility(View.VISIBLE);
-        peek.setText("사이트 화면 보기");
+        peek.setText("실행 화면 보기");
         status.setText("공유기에 접속하는 중…");
         final int mine = run;
         CookieManager.getInstance().removeAllCookies(done -> {
@@ -259,7 +259,7 @@ public class MainActivity extends Activity {
     private void stop(String message) {
         banner.setVisibility(View.GONE);
         panel.setVisibility(View.VISIBLE);
-        peek.setText("사이트 화면 보기");
+        peek.setText("실행 화면 보기");
         running = false;
         run++;
         status.setText(message);
@@ -275,7 +275,7 @@ public class MainActivity extends Activity {
     /** 지금 어떤 화면인지 보고 다음 동작을 한다. */
     private void tick() {
         if (SystemClock.uptimeMillis() > deadline) {
-            stop("자동 진행이 멈췄습니다. (화면: " + screen + ", 마지막: " + step + ")\n'사이트 화면 보기'에서 확인해 주세요.");
+            stop("자동 진행이 멈췄습니다. (화면: " + screen + ", 마지막: " + step + ")\n'실행 화면 보기'에서 확인해 주세요.");
             return;
         }
         js("state", null, value -> {
@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {}
         if (bmp != null) captchaImage.setImageBitmap(bmp);
-        status.setText(bmp != null ? "그림의 글자 6개를 입력하세요." : "'사이트 화면 보기'에서 그림을 확인하고 여기에 입력하세요.");
+        status.setText(bmp != null ? "그림의 글자 6개를 입력하세요." : "'실행 화면 보기'에서 그림을 확인하고 여기에 입력하세요.");
         if (captchaBox.getVisibility() != View.VISIBLE) {
             captchaBox.setVisibility(View.VISIBLE);
             code.setText("");
@@ -466,11 +466,17 @@ public class MainActivity extends Activity {
     private void press(Touch[] list, int i, boolean again, Runnable done, Runnable fail) {
         Touch t = list[i];
         step = t.name;
+        Runnable giveUp = () -> {
+            if (panel.getVisibility() != View.VISIBLE) { fail.run(); return; }
+            showSite(true);
+            press(list, i, false, done, fail);
+        };
         banner.setText("화면 기다리는 중: " + t.name);
+        status.setText("진행 중… " + t.name);
         settle(null, t.ready, 30, before -> {
-            if (before == null) { fail.run(); return; }
+            if (before == null) { giveUp.run(); return; }
             // 이미 체크돼 있으면 다시 누르지 않는다(누르면 해제됨)
-            if (t.expect == CHECKED && CHECKED.ok((Bitmap) before, (Bitmap) before)) { play(list, i + 1, done, fail); return; }
+            if ((t.expect == CHECKED || t.expect == DRAWER) && t.expect.ok((Bitmap) before, (Bitmap) before)) { play(list, i + 1, done, fail); return; }
             banner.setText("누르는 중: " + t.name);
             later(300, () -> snapshot(shot -> {
                 Bitmap from = shot != null ? (Bitmap) shot : (Bitmap) before;
@@ -481,7 +487,7 @@ public class MainActivity extends Activity {
                     settle(from, t.expect, 16, after -> {
                         if (after != null) play(list, i + 1, done, fail);
                         else if (!again) press(list, i, true, done, fail);
-                        else fail.run();
+                        else giveUp.run();
                     });
                 });
             }));
@@ -505,13 +511,20 @@ public class MainActivity extends Activity {
         }));
     }
 
-    /** 지금 보이는 사이트 화면. 실패하면 null. */
+    /** 지금 사이트 화면. 실패하면 null. */
     private void snapshot(Result result) {
         final int mine = run;
         int[] at = new int[2];
         web.getLocationInWindow(at);
         try {
             Bitmap b = Bitmap.createBitmap(web.getWidth(), web.getHeight(), Bitmap.Config.ARGB_8888);
+            if (panel.getVisibility() == View.VISIBLE) {   // 앱 화면이 덮고 있음
+                Canvas canvas = new Canvas(b);
+                canvas.translate(-web.getScrollX(), -web.getScrollY());
+                web.draw(canvas);
+                result.on(b);
+                return;
+            }
             android.graphics.Rect area = new android.graphics.Rect(at[0], at[1], at[0] + web.getWidth(), at[1] + web.getHeight());
             PixelCopy.request(getWindow(), area, b, code -> {
                 if (mine == run) result.on(code == PixelCopy.SUCCESS ? b : null);
@@ -522,7 +535,7 @@ public class MainActivity extends Activity {
     private void showSite(boolean on) {
         panel.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
         banner.setVisibility(on ? View.VISIBLE : View.GONE);
-        peek.setText(on ? "앱 화면으로" : "사이트 화면 보기");
+        peek.setText(on ? "실행 화면 숨기기" : "실행 화면 보기");
     }
 
     private void navigate() {
@@ -532,24 +545,21 @@ public class MainActivity extends Activity {
         captchaBox.setVisibility(View.GONE);
         status.setText("PC 켜는 중…");
         hideKeyboard();
-        showSite(true);   // 화면이 보여야 터치가 먹고, 바뀌었는지도 확인할 수 있다
         later(2500, () -> {
             // 로그인 직후 알림창의 '확인' 자리 (알림창이 없으면 아무 일도 없는 곳)
             tapAt(web.getWidth() * 0.5f, web.getHeight() * 0.5f + web.getWidth() * 0.19f);
             Runnable failed = () -> {
                 String at = step;
                 logout(0, ok -> {
-                    showSite(false);
                     stop("'" + at + "'에서 원하는 화면이 나오지 않아 멈췄습니다.\nPC는 켜지 않았습니다."
                             + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
-                            : "\n'사이트 화면 보기'에서 로그아웃해 주세요."));
+                            : "\n'실행 화면 보기'에서 로그아웃해 주세요."));
                 });
             };
             later(1500, () -> play(TO_PC_ON, 0, () -> logout(0, ok -> {
-                showSite(false);
                 stop("PC 켜기를 눌렀습니다."
                         + (Boolean.TRUE.equals(ok) ? "\n로그아웃했습니다."
-                        : "\n로그아웃을 확인하지 못했습니다. '사이트 화면 보기'에서 확인해 주세요."));
+                        : "\n로그아웃을 확인하지 못했습니다. '실행 화면 보기'에서 확인해 주세요."));
                 retry.setText("한 번 더 켜기");
             }), failed));
         });
@@ -559,7 +569,6 @@ public class MainActivity extends Activity {
     private void logout(int tries, Result done) {
         waitLogin(0, already -> {
             if (Boolean.TRUE.equals(already)) { done.on(true); return; }
-            showSite(true);
             Runnable after = () -> waitLogin(14, ok -> {
                 if (Boolean.TRUE.equals(ok)) done.on(true);
                 else if (tries >= 1) done.on(false);
@@ -586,7 +595,7 @@ public class MainActivity extends Activity {
         status.setText("로그아웃하는 중…");
         logout(0, ok -> {
             if (Boolean.TRUE.equals(ok)) next.run();
-            else { loggedIn = false; stop("로그아웃을 못 했습니다. '사이트 화면 보기'에서 로그아웃해 주세요."); }
+            else { loggedIn = false; stop("로그아웃을 못 했습니다. '실행 화면 보기'에서 로그아웃해 주세요."); }
         });
     }
 
